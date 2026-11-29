@@ -13,6 +13,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "version.h"
+#include "portable.h"
 #include "watchpoint.h"
 #include "ioports.h"
 #include "vtex.h"

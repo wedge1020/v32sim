@@ -21,7 +21,7 @@ CART=${1:?usage: v32sim-peek.sh [-B BIOS] [-F FRAMES] [-t] [-s SCRIPT] CART.v32 
 [ -f "$BIOS" ] || BIOS=$(command -v "$BIOS") || { echo "v32sim-peek: no BIOS (-B or \$V32BIOS)" >&2; exit 2; }
 MARG=
 if [ -n "$CARD" ]; then
-    [ -f "$CARD" ] || { printf 'V32-MEMC'; head -c 1048576 /dev/zero; } > "$CARD"
+    if [ ! -f "$CARD" ]; then mkdir -p "$(dirname "$CARD")" 2>/dev/null; { printf 'V32-MEMC'; head -c 1048576 /dev/zero; } > "$CARD"; fi
     MARG="-M $CARD"
 fi
 if [ -n "$INPUT" ]; then

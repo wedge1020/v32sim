@@ -379,5 +379,46 @@ cmp -s "$W/cli-g.png" "$W/cli-n.png" && bad "--screengrid=nolabels: same as labe
 cmp -s "$W/cli-x.png" "$W/cli-p.png" && ok "--noextra drops grid and outlines" || bad "--noextra"
 "$SIM" --batch --screenshot-at=x -B "$V32BIOS" "$W/hlk/hello_text.v32" </dev/null >/dev/null 2>&1; [ $? = 1 ] && ok "a bad --screenshot-at is refused (exit 1)" || bad "bad --screenshot-at accepted"
 
+echo "== output folders that do not exist yet are created by the tools (20261128-dev)"
+OD="$W/outdirs"; rm -rf "$OD"; mkdir -p "$OD"; : > "$OD/blk"
+python3 -I "$T/v32sim-addrprof.py" "$W/h.prof" --map "cart:$W/ex/hello_text.vbin.debug" -n 3 -o "$OD/ap/x/table.txt" >/dev/null 2>&1
+[ -s "$OD/ap/x/table.txt" ] && ok "addrprof -o: nested folder created" || bad "addrprof -o in a new folder"
+python3 -I "$T/v32sim-addrprof.py" "$W/h.prof" --map "cart:$W/ex/hello_text.vbin.debug" -n 3 -o "$OD/blk/table.txt" >/dev/null 2>&1; st=$?
+[ $st != 0 ] && [ -f "$OD/blk" ] && ok "addrprof -o under a plain file still fails (status $st)" || bad "addrprof -o under a plain file: status $st"
+python3 -I "$T/v32sim-corpus.py" -B "$V32BIOS" -F 400 -o "$OD/co/x/corpus.csv" --shots "$OD/co/shots" "$W/ex/hello_text.v32" >/dev/null 2>&1
+[ -s "$OD/co/x/corpus.csv" ] && [ -d "$OD/co/shots" ] && ok "corpus -o and --shots: nested folders created" || bad "corpus -o / --shots in a new folder"
+python3 -I "$T/v32sim-corpus.py" -B "$V32BIOS" -F 400 -o "$OD/blk/corpus.csv" "$W/ex/hello_text.v32" >/dev/null 2>&1; st=$?
+[ $st != 0 ] && ok "corpus -o under a plain file still fails (status $st)" || bad "corpus -o under a plain file: status $st"
+printf 'ls\n' > "$OD/sess.txt"
+python3 -I "$T/v32sim-session.py" --file "$OD/se/x/s.cmd" "$OD/sess.txt" >/dev/null 2>&1
+[ -s "$OD/se/x/s.cmd" ] && ok "v32sim-session --file: nested folder created" || bad "session --file in a new folder"
+python3 -I "$T/v32sim-session.py" --file "$OD/blk/s.cmd" "$OD/sess.txt" >/dev/null 2>&1; st=$?
+[ $st != 0 ] && ok "v32sim-session --file under a plain file still fails (status $st)" || bad "session --file under a plain file: status $st"
+sh "$T/v32sim-peek.sh" -M "$OD/pk/x/card.bin" -F 400 "$W/ex/hello_text.v32" counter >/dev/null 2>&1
+[ -f "$OD/pk/x/card.bin" ] && ok "v32sim-peek card: nested folder created" || bad "peek card in a new folder"
+
+echo "== memory of a long run: --max-frames=600000 of a cartridge that reads and writes ports every frame stays flat (20261128-dev)"
+mkdir -p "$W/fv" && sh "$T/v32mkcart.sh" -o "$W/fv" "$EX/forever.c" >/dev/null 2>&1
+rss=$(python3 -I -c '
+import resource, subprocess, sys
+subprocess.run([sys.argv[1], "--batch", "-r", "--fast", "-x", "--max-frames=600000", "-B", sys.argv[2], sys.argv[3]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$SIM" "$V32BIOS" "$W/fv/forever.v32")
+[ -n "$rss" ] && [ "$rss" -lt 40000 ] && ok "peak RSS of 600000 frames is $rss kB (< 40000)" || bad "peak RSS of a long run: '$rss' kB (want < 40000; it grew ~90 B per frame before the history cap)"
+
+echo "== -C command files act like stdin scripts (continue, run N), and a backtrace names the enclosing function (20261128-dev)"
+printf 'run 5\nprint/d TIM_FrameCounter\nquit\n' > "$W/c5.cmd"
+a=$("$SIM" --batch -B "$V32BIOS" -C "$W/c5.cmd" "$W/fv/forever.v32" </dev/null 2>&1 | tail -1)
+b=$("$SIM" --batch -B "$V32BIOS" "$W/fv/forever.v32" < "$W/c5.cmd" 2>&1 | tail -1)
+[ -n "$a" ] && [ "$a" = "$b" ] && ok "-C 'run 5' advances the frame counter like stdin ($a)" || bad "-C run 5: '$a' vs stdin '$b'"
+mkdir -p "$W/bl"; cp "$EX/btloop.c" "$W/bl/"
+if ( cd "$W/bl" && PATH="$V32TC:$PATH" && v32cc -g --no-build-scripts --asm-objects --rom-xml btloop.xml -o btloop.asm btloop.c >/dev/null 2>&1 \
+     && v32as -C --map btloop.asm.debug btloop.asm -o btloop.v32ob >/dev/null 2>&1 && v32asld -g -o btloop.vbin btloop.v32ob >/dev/null 2>&1 \
+     && packrom btloop.xml -o btloop.v32 >/dev/null 2>&1 ); then
+    printf 'break add\ncontinue\nbt\nquit\n' > "$W/bt.cmd"
+    out=$("$SIM" --batch -B "$V32BIOS" -C "$W/bt.cmd" "$W/bl/btloop.v32" </dev/null 2>&1)
+    case "$out" in *"[breakpoint] triggered"*"#1  main (btloop.c:"*) ok "-C: break + continue stops, bt names main";; *) bad "-C break/continue/bt: $(echo "$out" | tail -4 | tr '\n' '|')";; esac
+    case "$out" in *__for_*) bad "bt shows a loop label: $(echo "$out" | grep __for_)";; *) ok "bt shows no compiler loop label";; esac
+else skipt "bt through v32asld objects" "v32cc / v32as -C / v32asld / packrom not all in V32TC"; fi
+
 echo "== $pass passed, $fail failed, $skip skipped"
 [ $fail -eq 0 ]

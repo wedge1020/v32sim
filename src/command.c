@@ -993,7 +993,7 @@ static void  exec_console_dump (const char *file, int attrs)
 
     if (file != NULL)
     {
-        out = fopen (file, "w");
+        out = v32_fopen_out (file, "w");
         if (out == NULL)
         {
             fprintf (stderr, "[ERROR] console: could not write '%s'\n", file);

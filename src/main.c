@@ -15,6 +15,7 @@ int8_t   *biosfile;
 int8_t   *cartfile;
 int8_t   *memcfile;
 int8_t   *commandfile;
+uint8_t   command_started          = FALSE;
 int8_t   *biosasmdebug;
 int8_t   *cartasmdebug;
 int8_t   *bioscdebug;
@@ -730,7 +731,7 @@ int32_t   main (int32_t  argc, char **argv)
         // it now that the first instruction is fetched, then fetch again (it may have
         // moved IP)
         //
-        if ((commandfile              != NULL) && (runflag == TRUE))
+        if ((commandfile              != NULL) && (runflag == TRUE) && (command_started == FALSE))
         {
             DPRINTF(verbose, "LOADING COMMAND-FILE\n");
             load_command ();

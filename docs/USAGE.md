@@ -164,6 +164,8 @@ Gamepad, keyboard and mouse can also be driven from the prompt (`gamepad`, `kbd`
 
 ### Output, screenshots and the text console
 
+Output files (screenshots, dumps, saved state, statistics, profiles, traces and the `--v32dev-host` storage and serial files) get their folder created when it does not exist yet, so `--screenshot-file=out/shots/s%d.png` works in a fresh tree; a plain file where a folder should be still fails with the usual message.
+
 | Option | Meaning |
 |---|---|
 | `--screenshot-at=FRAMES` | Write the screen (PNG) after these cartridge frames: `N`, `A-B`, `A-B/STEP`, comma separated. Frame 0 is the first frame that ends with the program counter in the cartridge, that is after the BIOS has handed over (StandardBios's logo takes about 250 frames, which `--max-frames` also counts; the bundled StubBios hands over at frame 2). Frames the run never reached are reported on stderr at exit. |

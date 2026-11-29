@@ -101,6 +101,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "../../inc/portable.h"      // v32_fopen_out, v32_mkparents: output files get their missing folders
 using namespace std;
 using namespace V32;
 
@@ -459,7 +460,7 @@ static int compat_peek(int argc, char** argv)
         if (getenv("V32PEEK_CARD")) {
             const char* card = getenv("V32PEEK_CARD");
             FILE* existing = fopen(card, "rb");
-            if (existing) fclose(existing); else con.CreateMemoryCard(card);
+            if (existing) fclose(existing); else { v32_mkparents(card); con.CreateMemoryCard(card); }
             con.LoadMemoryCard(card);
         }
         con.SetPower(true);
@@ -519,7 +520,7 @@ static int compat_prof(int argc, char** argv)
 {
     if (argc < 5) { fprintf(stderr, "usage: v32prof bios.v32 cart.v32 cart.vbin.debug script [heavy%%=85] [csv]\n"); return 2; }
     float heavy = (argc > 5) ? (float)atof(argv[5]) : 85.0f;
-    FILE* csv = (argc > 6) ? fopen(argv[6], "w") : nullptr;
+    FILE* csv = (argc > 6) ? v32_fopen_out(argv[6], "w") : nullptr;
     vector<ProfFunction> funcs;                 // from `assemble -g program`: addr,file,line[,label]
     {
         ifstream in(argv[3]);
@@ -594,7 +595,7 @@ static int compat_prof(int argc, char** argv)
             if (csv) fprintf(csv, "%d,%s,%.2f,%.2f\n", frame, segments.back().name.c_str(), cpu, gpu);
         }
         if (getenv("V32PROF_RAMDUMP")) {        // whole RAM (4M words, little-endian) for post-mortem inspection
-            FILE* dump = fopen(getenv("V32PROF_RAMDUMP"), "wb");
+            FILE* dump = v32_fopen_out(getenv("V32PROF_RAMDUMP"), "wb");
             if (dump) { fwrite(&con.RAM.Memory[0], 4, con.RAM.Memory.size(), dump); fclose(dump); }
         }
         printf("frames run: %d\n\n", frame);
@@ -717,7 +718,7 @@ static int compat_shot(int argc, char** argv)
         if (getenv("V32SHOT_CARD")) {
             const char* card = getenv("V32SHOT_CARD");
             FILE* existing = fopen(card, "rb");
-            if (existing) fclose(existing); else con.CreateMemoryCard(card);
+            if (existing) fclose(existing); else { v32_mkparents(card); con.CreateMemoryCard(card); }
             con.LoadMemoryCard(card);
         }
         con.SetPower(true);
@@ -732,7 +733,7 @@ static int compat_shot(int argc, char** argv)
             con.RunNextFrame();
             if (shots.count(frame)) {
                 string path = string(argv[4]) + to_string(frame) + ".ppm";
-                FILE* f = fopen(path.c_str(), "wb");
+                FILE* f = v32_fopen_out(path.c_str(), "wb");
                 if (f == NULL) { perror(path.c_str()); return 1; }
                 fprintf(f, "P6\n%d %d\n255\n", SHOT_W, SHOT_H);
                 fwrite(shot_screen.data(), 1, shot_screen.size(), f);
@@ -811,7 +812,7 @@ static int compat_gpureplay(int argc, char** argv)
     if (!gt.ok || gt.kind != 1) { fprintf(stderr, "%s: not a GPU trace\n", argv[1]); return 1; }
     TraceFile st; if (spath) { st = read_trace(spath); if (!st.ok || st.kind != 2) { fprintf(stderr, "%s: not an SPU trace\n", spath); return 1; } }
     vector<double> frame_us_v; unsigned long long draws = 0, dropped = 0, clears = 0, pixels = 0, spuw = 0, gpuw = 0;
-    FILE* cf = csv ? fopen(csv, "w") : nullptr;
+    FILE* cf = csv ? v32_fopen_out(csv, "w") : nullptr;
     if (cf) fprintf(cf, "frame,replay_us,draws,dropped,clears,pixels,spu_writes\n");
     for (int rep = 0; rep < repeat; rep++) {
         V32GPU gpu; V32SPU spu; gpu.Reset(); spu.Reset();
@@ -911,7 +912,7 @@ static int compat_run(const string& which, int argc, char** argv)
         try {
             con.LoadBios(argv[1]); con.LoadCartridge(argv[2]);
             if (string(argv[3]) != "-") {
-                FILE* e = fopen(argv[3], "rb"); if (e) fclose(e); else con.CreateMemoryCard(argv[3]);
+                FILE* e = fopen(argv[3], "rb"); if (e) fclose(e); else { v32_mkparents(argv[3]); con.CreateMemoryCard(argv[3]); }
                 con.LoadMemoryCard(argv[3]);
             }
             con.SetGamepadConnection(0, true); con.SetPower(true);
@@ -950,7 +951,7 @@ static int compat_run(const string& which, int argc, char** argv)
         con.LoadBios(bios); con.LoadCartridge(cart);
         if (memc) {
             if (ifstream(memc, ios::binary)) con.LoadMemoryCard(memc);
-            else { con.CreateMemoryCard(memc); con.LoadMemoryCard(memc); }
+            else { v32_mkparents(memc); con.CreateMemoryCard(memc); con.LoadMemoryCard(memc); }
         }
     }
     con.SetPower(true);
@@ -1157,7 +1158,7 @@ int main(int argc, char** argv)
             con.LoadBios(bios); con.LoadCartridge(cart);
             if (memc) {
                 if (ifstream(memc, ios::binary)) con.LoadMemoryCard(memc);
-                else { con.CreateMemoryCard(memc); con.LoadMemoryCard(memc); }
+                else { v32_mkparents(memc); con.CreateMemoryCard(memc); con.LoadMemoryCard(memc); }
             }
             lgpu.inner = &con.GPU; con.ControlBus.Slaves[2] = &lgpu;
             if (g_log_spu) { lspu.inner = &con.SPU; con.ControlBus.Slaves[3] = &lspu; }
@@ -1312,7 +1313,7 @@ int main(int argc, char** argv)
     if (!memdump.empty()) { unsigned a0 = 0, n = 16; sscanf(memdump.c_str(), "%x,%u", &a0, &n);
         for (unsigned k = 0; k < n; k++) { V32Word v; bool ok = a0 >= 0x20000000 ? cartmem->ReadAddress(a0 - 0x20000000 + k, v) : con.RAM.ReadAddress(a0 + k, v);
             printf("MEM %08X = %08X %s\n", a0 + k, ok ? v.AsBinary : 0, ok ? fmtword(v).c_str() : "?"); } }
-    if (profpath) { FILE* pf = fopen(profpath, "w"); if (pf) { for (auto& e : prof) fprintf(pf, "%08X %lld\n", e.first, e.second); fclose(pf); } }
+    if (profpath) { FILE* pf = v32_fopen_out(profpath, "w"); if (pf) { for (auto& e : prof) fprintf(pf, "%08X %lld\n", e.first, e.second); fclose(pf); } }
     if (!bare && memc && con.HasMemoryCard()) con.SaveMemoryCard();
     printf("STATUS %s frames=%d cycles=%lld ip=%08X overruns=%d gpu_dropped=%d", status.c_str(), g_frame, cyc, (uint32_t) CPU.InstructionPointer.AsInteger, g_overruns, g_gpu_dropped);
     if (g_gpu_dropped) printf(" (in %d frames, first F%d: over the GPU's 9-screen pixel budget)", g_gpu_drop_frames, g_gpu_first_drop);

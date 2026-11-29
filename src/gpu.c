@@ -1734,7 +1734,7 @@ static void  hl_paint (uint8_t shot[GPU_SCREEN_H][GPU_SCREEN_W][3])
 
 static uint8_t  shot_write (const char *filename, int plain)
 {
-    FILE     *f         = fopen (filename, "wb");
+    FILE     *f         = v32_fopen_out (filename, "wb");
     uint8_t   sig[8]    = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
     uint8_t   ihdr[13];
     static uint8_t shot[GPU_SCREEN_H][GPU_SCREEN_W][3];

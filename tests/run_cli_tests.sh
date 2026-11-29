@@ -112,6 +112,46 @@ has   "--help: --heap"                         "$H" "--heap[=PROG.asm]"
 has   "--help: --expect-reach"                 "$H" "--expect-reach LABELS"
 has   "--help: status 1 names --expect-reach"  "$H" "1 a check failed (expect, until, --expect-reach)"
 
+echo "== output files in folders that do not exist yet are created (20261128-dev); a plain file in the way still fails as before"
+O="$W/outdirs"; rm -rf "$O"; mkdir -p "$O"; : > "$O/blk"
+osim() { timeout 60 "$SIM" --batch -B "$W/bios.v32" "$@" 2>&1 </dev/null; }
+out=$(osim -r --fast --screenshot-at=0 --screenshot-file="$O/shots/a/s%d.png" "$W/h.v32")
+check "--screenshot-file: nested folders created"  "$([ -s "$O/shots/a/s0.png" ] && echo yes)" "yes"
+out=$(osim -r --fast --screenshot-at=0 --screenshot-file="$O/blk/s%d.png" "$W/h.v32")
+has   "--screenshot-file under a plain file: old message" "$out" "[ERROR] screenshot: could not write '$O/blk/s0.png'"
+out=$(osim -r --fast --frame-stats="$O/fs/x/fs.csv" --profile-out="$O/pr/y/p.txt" --frame-log="$O/fl/z/f.csv" --gpu-trace="$O/gt/g/g.bin" --spu-trace="$O/st/s/s.bin" "$W/h.v32"); st=$?
+check "--frame-stats, --profile-out, --frame-log, --gpu-trace, --spu-trace: status" "$st" "0"
+for f in fs/x/fs.csv pr/y/p.txt fl/z/f.csv gt/g/g.bin st/s/s.bin; do check "created $f" "$([ -f "$O/$f" ] && echo yes)" "yes"; done
+out=$(osim -r --fast --frame-stats="$O/blk/fs.csv" --profile-out="$O/blk/p" --frame-log="$O/blk/f.csv" "$W/h.v32"); st=$?
+has   "--frame-stats under a plain file: old message" "$out" "[ERROR] could not write the frame statistics '$O/blk/fs.csv'"
+has   "--profile-out under a plain file: old message" "$out" "[ERROR] could not write the profile '$O/blk/p'"
+has   "--frame-log under a plain file: old message"   "$out" "[ERROR] could not write the frame log '$O/blk/f.csv'"
+check "plain file in the way: status unchanged" "$st" "0"
+out=$(run "console $O/cmd/c/screen.txt" "save $O/cmd/s/state.bin" "stats save $O/cmd/t/stats.csv" "screenshot $O/cmd/p/x.png")
+for f in c/screen.txt s/state.bin t/stats.csv p/x.png; do check "command output cmd/$f" "$([ -f "$O/cmd/$f" ] && echo yes)" "yes"; done
+out=$(run "console $O/blk/screen.txt" "save $O/blk/state.bin" "stats save $O/blk/stats.csv" "screenshot $O/blk/x.png")
+has   "console FILE under a plain file: old message"    "$out" "[ERROR] console: could not write '$O/blk/screen.txt'"
+has   "save FILE under a plain file: old message"       "$out" "[ERROR] save: could not write '$O/blk/state.bin'"
+has   "stats save under a plain file: old message"      "$out" "[ERROR] stats save: could not write '$O/blk/stats.csv'"
+has   "screenshot FILE under a plain file: old message" "$out" "[ERROR] screenshot: could not write '$O/blk/x.png'"
+# --v32trace (the report files), --v32dev-host (a storage file with create=, a serial out=)
+cp "$W/h.v32" "$O/tr.v32"; printf 'format 2\narch test\ntrap _trap\n' > "$O/tr.v32trace.meta"; printf '0x20000000 _trap\n' > "$O/tr.labels.txt"
+printf 'run 2\nquit\n' | timeout 60 "$SIM" --batch -q --fast -x -B "$W/bios.v32" --v32trace="$O/vt/a/pre" "$O/tr.v32" >/dev/null 2>&1
+for f in traps blocks trace; do check "--v32trace: vt/a/pre.$f.txt" "$([ -f "$O/vt/a/pre.$f.txt" ] && echo yes)" "yes"; done
+printf 'run 2\nquit\n' | timeout 60 "$SIM" --batch -q --fast -x -B "$W/bios.v32" --v32trace="$O/blk/pre" "$O/tr.v32" >/dev/null 2>&1
+check "--v32trace under a plain file: still a plain file" "$([ -f "$O/blk" ] && [ ! -d "$O/blk" ] && echo yes)" "yes"
+{ printf 'V32-MEMC'; head -c 1048576 /dev/zero; } > "$O/card.bin"
+out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=0=storage:"$O/dev/d/disk.img",create=4 "$W/h.v32"); st=$?
+check "storage create=: nested folder created" "$([ -f "$O/dev/d/disk.img" ] && echo yes)" "yes"
+out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=1=serial:echo,out="$O/dev/o/ser.bin" "$W/h.v32")
+check "serial out=: nested folder created"     "$([ -f "$O/dev/o/ser.bin" ] && echo yes)" "yes"
+out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=0=storage:"$O/blk/disk.img",create=4 "$W/h.v32"); st=$?
+has   "storage create= under a plain file: old message" "$out" "[ERROR:DEVHOST] channel 0: cannot create '$O/blk/disk.img'"
+check "storage create= under a plain file: status 1"    "$st" "1"
+out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=1=serial:echo,out="$O/blk/ser.bin" "$W/h.v32"); st=$?
+has   "serial out= under a plain file: old message"     "$out" "[ERROR:DEVHOST] channel 1: cannot write '$O/blk/ser.bin'"
+check "serial out= under a plain file: status 1"        "$st" "1"
+
 echo "== startup exit statuses"
 echo hello > "$W/junk.v32"
 timeout 20 "$SIM" --batch -B "$W/nosuchfile" "$W/h.v32" >/dev/null 2>&1 </dev/null; check "missing BIOS: 11"    "$?" "11"

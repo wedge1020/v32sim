@@ -38,7 +38,7 @@ static FILE *start (int k)
 
     if (tstate[k] == 1)  return (tf[k]);
     if ((name == NULL) || (tstate[k] < 0))  return (NULL);
-    tf[k]  = fopen (name, "wb");
+    tf[k]  = v32_fopen_out (name, "wb");
     if (tf[k] == NULL)
     {
         fprintf (stderr, "[ERROR] could not write the trace '%s'\n", name);

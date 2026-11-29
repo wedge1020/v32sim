@@ -1226,6 +1226,7 @@ static void  dev_open (dh_t *d, int ch)
     {
         if ((d -> create >= 0) && (0 != stat (d -> path, &st)))
         {
+            (void) v32_mkparents (d -> path);
             int  f  = open (d -> path, O_WRONLY | O_CREAT, 0666);
 
             if ((f < 0) || (0 != ftruncate (f, (off_t) (d -> create * d -> sector_bytes))))
@@ -1262,7 +1263,7 @@ static void  dev_open (dh_t *d, int ch)
         }
         if (d -> outfile[0] != 0)
         {
-            d -> sink  = fopen (d -> outfile, "wb");
+            d -> sink  = v32_fopen_out (d -> outfile, "wb");
             if (d -> sink == NULL)
             {
                 fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot write '%s'\n", ch, d -> outfile);

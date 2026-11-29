@@ -167,6 +167,8 @@ externo (`v32dev.py serve`) o el propio v32sim:
 
 ### Salida, capturas de pantalla y consola de texto
 
+Los archivos de salida (capturas de pantalla, volcados, estados guardados, estadísticas, perfiles, trazas y los archivos de almacenamiento y serie de `--v32dev-host`) crean su carpeta cuando todavía no existe, de modo que `--screenshot-file=out/shots/s%d.png` funciona en un árbol recién creado; un archivo normal donde debería haber una carpeta sigue fallando con el mensaje de siempre.
+
 | Opción | Significado |
 |---|---|
 | `--screenshot-at=CUADROS` | Escribe la pantalla (PNG) tras estos cuadros del cartucho: `N`, `A-B`, `A-B/PASO`, separados por comas. El cuadro 0 es el primer cuadro que termina con el contador de programa en el cartucho, es decir, después de que la BIOS ha cedido el control (el logotipo de StandardBios dura unos 250 cuadros, que `--max-frames` también cuenta; la StubBios incluida cede el control en el cuadro 2). Los cuadros que la ejecución no llegó a alcanzar se notifican por stderr al salir. |

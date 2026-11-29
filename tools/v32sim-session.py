@@ -31,6 +31,7 @@ N: gives {TEXT} at most N frames (default 600; the wait ends the run with exit s
 TEXT is taken as it is (no escapes). Run the file with `v32sim --batch -q --max-frames=N -x`: a failed `=` check or an
 {TEXT} that does not come exits with status 1 and a diagnostic on stderr; the screen dumps (the golden) are the only stdout.
 """
+import os
 import re
 import sys
 
@@ -132,4 +133,9 @@ for c in cmds:
     o.append("console")
     o.append("run %d" % SETTLE_TYPE)
 o.append("quit")
+if os.path.dirname(out):
+    try:
+        os.makedirs(os.path.dirname(out), exist_ok=True)   # a plain file in the way still fails at open, as before
+    except OSError:
+        pass
 open(out, "w").write("\n".join(o) + "\n")

@@ -137,6 +137,7 @@ extern int8_t    *biosfile;
 extern int8_t    *cartfile;
 extern int8_t    *memcfile;
 extern int8_t    *commandfile;
+extern uint8_t    command_started;             // the prompt has begun to read the -C file (main.c must not run it again)
 extern int8_t    *biosasmdebug;
 extern int8_t    *cartasmdebug;
 extern int8_t    *bioscdebug;

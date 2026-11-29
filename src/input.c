@@ -110,6 +110,7 @@ static uint8_t *command_line (void)
 
     if ((fptr == NULL) && (commandfile != NULL))
     {
+        command_started                 = TRUE;     // from now on the prompt owns the file: a `continue` must not make main() run it again
         fptr                            = fopen (commandfile, "r");
         if (fptr                       == NULL)
         {

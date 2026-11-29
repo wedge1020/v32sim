@@ -326,6 +326,8 @@ OFFSET is the full 32-bit/4-byte memory address (hex)
 OPCODE is the full 32-bit/4-byte instruction hex
 ```
 
+Output files (screenshots, dumps, saved state, statistics, profiles, traces and the `--v32dev-host` storage and serial files) get their folder created when it does not exist yet, so `--screenshot-file=out/shots/s%d.png` works in a fresh tree; a plain file where a folder should be still fails with the usual message.
+
 This is the output of `--help`; [docs/USAGE.md](docs/USAGE.md) (and `man v32sim`) describe every option, the environment
 variables, the files and the exit statuses. Options that take an argument accept it as `--opt=VALUE` or `--opt VALUE`; the
 optional ones (`--v32kbd`, `--v32mouse`, `--turbo`, `--fixed-clock`, `--screengrid`, `--v32dev-doorbell`) only as `--opt=VALUE`.
@@ -1157,7 +1159,7 @@ $ v32sim --batch --fast -B StandardBios.v32 --v32kbd dos.v32 < session.cmd; echo
 
 `tests/run_tests.sh TOOLCHAIN V32IO_PROJECT` builds the test cartridges with
 the Vircon32 DevTools and runs: the v32dev suite through
-`tests/v32sim_runner.sh` (a `dev_rom_runner` look-alike: 98 checks of storage
+`tests/v32sim_runner.sh` (a `dev_rom_runner` look-alike: 109 checks of storage
 and serial devices, host crash and recovery, plain and unformatted cards, and the v32dev server scenarios: `V32DEV_SERVER`, `serial:stdio`, `serial:tcp`), the
 v32kbd checks (commands, host input with escape sequences, typed characters,
 event order), the disassembly round trip of float immediates, `load bios:`, and
@@ -1176,7 +1178,7 @@ cartridge is made by `tests/mkcart.py`, and the BIOS is `tests/gaps/bios.asm`.
 `tests/run_stubbios_tests.sh` (`make test`; no toolchain; 21 checks, 22 with `STOCK=StandardBios.v32`, which adds the comparison of the machine state at the hand-over with `tools/v32sim-statediff.py`) checks the bundled StubBios: boot, errors and the `V32ERR` record.
 
 `tests/run_kbd_sync_tests.sh` (`make test`; 22 checks, no toolchain: v32kbd delivery with a busy program, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) and `tests/run_cli_tests.sh` (also `make test`; 144 checks, no toolchain: the command line, the help
+`--halt-status`, `regex:`) and `tests/run_cli_tests.sh` (also `make test`; 174 checks, no toolchain: the command line, the help
 texts and the exit statuses) and `tests/run_v32dev_server_tests.sh` (also `make test`; 84 checks, no toolchain, no v32io: `V32DEV_SERVER`/`V32DEV_CHn`,
 `serial:tcp`, SPEC parsing, `dev format` types).
 
@@ -1188,7 +1190,7 @@ screenshots deferred / eager / turbo, and the dropped-queue warning.
 agreement with the stock console logic: self-check pass/fail on both engines, symbols from a stock-compiler `.asm`,
 `--frame-stats` against `v32prof`, gamepad replay against `v32peek`, source-level `bt` on a stock-compiled cartridge,
 golden-screen sessions, `v32sim-peek.sh`, `v32sim-addrprof.py`, `locals` on C and Lua cartridges, `--input`, and the corpus
-runner (98 checks in all with `ORACLE` and `V32IO` set; 2 more need `V32SRCMARK` and a GBtoV32 tree). `make oracle COMPUTERSOFTWARE=DIR` builds
+runner (109 checks in all with `ORACLE` and `V32IO` set; 2 more need `V32SRCMARK` and a GBtoV32 tree). `make oracle COMPUTERSOFTWARE=DIR` builds
 the oracle tools.
 
 `tests/run_gaps.sh TOOLS`, `run_romcheck.sh TOOLS`, `run_fuzz.sh TOOLS`, `run_clock.sh TOOLS` (the start-up clock in several time zones around daylight-saving changes) and `run_memcard.sh TOOLS` (memory cards and v32dev mailboxes) are the differential suites against the stock console logic

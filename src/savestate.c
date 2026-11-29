@@ -194,7 +194,7 @@ static uint32_t  cart_textures (void)
 //
 uint8_t  state_save (const char *filename)
 {
-    FILE      *f    = fopen (filename, "wb");
+    FILE      *f    = v32_fopen_out (filename, "wb");
     uint32_t   i    = 0;
     uint32_t   j    = 0;
     uint32_t   bsum = (memory + V32_PAGE_BIOS) -> data != NULL ? (memory + V32_PAGE_BIOS) -> checksum : 0;

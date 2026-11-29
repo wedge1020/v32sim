@@ -1,6 +1,6 @@
 # TODO
 
-Status as of version `20261126-dev`.
+Status as of version `20261128-dev`.
 
 ## DONE (removed from this list)
 
@@ -13,7 +13,7 @@ Status as of version `20261126-dev`.
     `--expect-reach LABEL[,...]` in both (EXPECT REACHED exit 0 / EXPECT MISSED exit 1; v32orun `--debug FILE` for console mode,
     unknown label exit 2 there, 1 in v32sim as for every bad option value). v32lua's `unittest.py` uses it for its
     `=== EXPECTED TRAP ===` tests and gained `--@ frames: N`. Tests: `tests/run_heap_tests.sh` (69, needs v32lua),
-    `tests/run_cli_tests.sh` 144 checks. Not run here (no v32cc / v32as): `run_batch_tests.sh`, `run_harness_tests.sh`.
+    `tests/run_cli_tests.sh` 174 checks. Not run here (no v32cc / v32as): `run_batch_tests.sh`, `run_harness_tests.sh`.
 
   * **20261122 (v32nix message of 2026-11-22)**: a key lost after a v32dev round trip (`cat` typed as `at`) is **not a v32sim bug**: one
     key event per frame replaces the previous one in the gamepad controls whether or not the program reads them (`v32io.c: v32io_frame`,

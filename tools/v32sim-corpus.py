@@ -25,6 +25,17 @@ Exit status: 0 all OK (or HALT), 1 some CPU_ERROR / TRAP / TIMEOUT / SIM_ERROR, 
 """
 import argparse, concurrent.futures, csv, os, re, shutil, subprocess, sys, tempfile, time
 
+
+def mkparents(path):
+    """create the missing folders of an output file (a plain file in the way still fails at open, as before)"""
+    d = os.path.dirname(path)
+    if d:
+        try:
+            os.makedirs(d, exist_ok=True)
+        except OSError:
+            pass
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -119,6 +130,7 @@ def main():
         print("%-24s %-9s %6s %8s %8s %8s %8s %8s %8s" % (r["cart"][:24], r["status"], r["frames"], r["cpu_mean"], r["cpu_p95"],
                                                          r["cpu_max"], r["overruns"], r["gpu_mean"], r["gpu_max"]))
     if a.out:
+        mkparents(a.out)
         with open(a.out, "w", newline="") as f:
             wr = csv.DictWriter(f, fieldnames=cols)
             wr.writeheader()

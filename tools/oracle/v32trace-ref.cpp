@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "../../inc/portable.h"      // v32_mkparents: the memory card gets its missing folders
 using namespace V32;
 
 static void NoColor( GPUColor ) {}
@@ -57,6 +58,7 @@ int main( int argc, char** argv )
         fprintf( stderr, "usage: v32trace-ref bios.v32 cart.v32 script frames outdir [--norestart]\n" );
         return 2;
     }
+    { std::string od = std::string( argv[ 5 ] ) + "/x"; v32_mkparents( od.c_str() ); }   // the recorder's folder
     Callbacks::ClearScreen = NoColor;
     Callbacks::DrawQuad = NoQuad;
     Callbacks::SetMultiplyColor = NoColor;
@@ -98,7 +100,7 @@ int main( int argc, char** argv )
             const char* card = getenv( "V32PEEK_CARD" );
             FILE* existing = fopen( card, "rb" );
             if( existing ) fclose( existing );
-            else console.CreateMemoryCard( card );
+            else { v32_mkparents( card ); console.CreateMemoryCard( card ); }
             console.LoadMemoryCard( card );
         }
         console.Trace.OutputFolder = std::string( argv[ 5 ] ) + "/";

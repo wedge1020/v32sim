@@ -53,7 +53,7 @@ void  framestats_frame (void)
     }
     if (fs_file == NULL)
     {
-        fs_file = fopen ((char *) frame_stats_out, "wb");
+        fs_file = v32_fopen_out ((char *) frame_stats_out, "wb");
         if (fs_file == NULL)
         {
             fprintf (stderr, "[ERROR] could not write the frame statistics '%s'\n", frame_stats_out);

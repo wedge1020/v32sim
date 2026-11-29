@@ -21,7 +21,17 @@ reported as NAME:? so nothing is lost. The output is a table: instructions, shar
 
 Derived from V32DOS's tools/profile.py (the kernel / BIOS / module split).
 """
-import argparse, bisect, collections, re, sys
+import argparse, bisect, collections, os, re, sys
+
+
+def mkparents(path):
+    """create the missing folders of an output file (a plain file in the way still fails at open, as before)"""
+    d = os.path.dirname(path)
+    if d:
+        try:
+            os.makedirs(d, exist_ok=True)
+        except OSError:
+            pass
 
 
 def load_names(path, strip=True):
@@ -97,6 +107,7 @@ def main():
     print(head)
     print("\n".join(rows[: a.n]))
     if a.o:
+        mkparents(a.o)
         open(a.o, "w").write(head + "\n" + "\n".join(rows) + "\n")
 
 

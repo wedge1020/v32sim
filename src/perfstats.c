@@ -60,7 +60,10 @@ static const cdef_t  cdef[P_N] =
     { "memcard_accesses", "bus.memcard_accesses" }, { "spu_playing", "spu.channels_playing" }, { "cycles", "cpu.cycles" }, { "gpu_pixels", "gpu.pixels" }
 };
 
-#define  HIST_MAX_FRAMES  (4u * 1024u * 1024u)
+// the per-frame history (percentiles, `stats save`) keeps P_N words per frame: 64K frames (about 18 minutes of console time,
+// ~10 MB) and then it stops growing, so that a long headless run (--fast -x --max-frames=1000000) does not grow without bound;
+// the aggregates and `stats save` then cover the first HIST_MAX_FRAMES frames, the counters (last, sum, peak) keep counting
+#define  HIST_MAX_FRAMES  (64u * 1024u)
 
 static uint32_t   cur[P_N];
 static uint32_t   last[P_N];
@@ -421,7 +424,7 @@ void  perf_json_summary (FILE *out)
 //
 int  perf_save (const char *path, int json)
 {
-    FILE    *f  = fopen (path, "wb");
+    FILE    *f  = v32_fopen_out (path, "wb");
     size_t   r  = 0;
     int      i  = 0;
 

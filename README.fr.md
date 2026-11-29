@@ -348,6 +348,8 @@ OFFSET is the full 32-bit/4-byte memory address (hex)
 OPCODE is the full 32-bit/4-byte instruction hex
 ```
 
+Les fichiers de sortie (captures d'écran, vidages, états sauvegardés, statistiques, profils, traces et les fichiers de stockage et série de `--v32dev-host`) créent leur dossier lorsqu'il n'existe pas encore, de sorte que `--screenshot-file=out/shots/s%d.png` fonctionne dans une arborescence neuve ; un fichier ordinaire à la place d'un dossier échoue toujours avec le message habituel.
+
 Ceci est la sortie de `--help` ; [docs/USAGE.fr.md](docs/USAGE.fr.md) (et `man v32sim`) décrivent chaque option, les variables
 d'environnement, les fichiers et les codes de sortie. Les options qui prennent un argument l'acceptent sous la forme `--opt=VALEUR` ou `--opt VALEUR` ; les
 facultatives (`--v32kbd`, `--v32mouse`, `--turbo`, `--fixed-clock`, `--screengrid`, `--v32dev-doorbell`) seulement sous la forme `--opt=VALEUR`.
@@ -1182,7 +1184,7 @@ $ v32sim --batch --fast -B StandardBios.v32 --v32kbd dos.v32 < session.cmd; echo
 
 `tests/run_tests.sh TOOLCHAIN V32IO_PROJECT` compile les cartouches de test avec
 les DevTools Vircon32 et exécute : la suite v32dev via
-`tests/v32sim_runner.sh` (un sosie de `dev_rom_runner` : 98 vérifications de périphériques de stockage
+`tests/v32sim_runner.sh` (un sosie de `dev_rom_runner` : 109 vérifications de périphériques de stockage
 et série, plantage et reprise de l'hôte, cartes ordinaires et non formatées, et les scénarios du serveur v32dev : `V32DEV_SERVER`, `serial:stdio`, `serial:tcp`), les
 vérifications v32kbd (commandes, entrée de l'hôte avec séquences d'échappement, caractères saisis,
 ordre des événements), l'aller-retour de désassemblage des immédiats flottants, `load bios:`, et
@@ -1201,7 +1203,7 @@ cartouche est faite par `tests/mkcart.py`, et le BIOS est `tests/gaps/bios.asm`.
 `tests/run_stubbios_tests.sh` (`make test` ; sans chaîne d'outils ; 21 vérifications, 22 avec `STOCK=StandardBios.v32`, qui ajoute la comparaison de l'état de la machine au passage de main avec `tools/v32sim-statediff.py`) vérifie le StubBios fourni : démarrage, erreurs et enregistrement `V32ERR`.
 
 `tests/run_kbd_sync_tests.sh` (`make test` ; 22 vérifications, sans chaîne d'outils : livraison v32kbd avec un programme occupé, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) et `tests/run_cli_tests.sh` (aussi `make test` ; 144 vérifications, sans chaîne d'outils : la ligne de
+`--halt-status`, `regex:`) et `tests/run_cli_tests.sh` (aussi `make test` ; 174 vérifications, sans chaîne d'outils : la ligne de
 commande, les textes d'aide et les codes de sortie) et `tests/run_v32dev_server_tests.sh` (aussi `make test` ; 84 vérifications, sans chaîne d'outils ni
 v32io : `V32DEV_SERVER`/`V32DEV_CHn`, `serial:tcp`, l'analyse de SPEC, les types de `dev format`).
 
@@ -1213,7 +1215,7 @@ d'écran identiques différé / immédiat / turbo, et l'avertissement de file ab
 accord avec la logique de console d'origine : réussite/échec de l'auto-vérification sur les deux moteurs, symboles d'un `.asm` du compilateur d'origine,
 `--frame-stats` contre `v32prof`, rejeu de manette contre `v32peek`, `bt` de niveau source sur une cartouche compilée par le compilateur d'origine,
 sessions d'écran de référence, `v32sim-peek.sh`, `v32sim-addrprof.py`, `locals` sur des cartouches C et Lua, `--input`, et l'exécuteur de
-corpus (98 vérifications en tout avec `ORACLE` et `V32IO` définis ; 2 de plus demandent `V32SRCMARK` et une arborescence GBtoV32). `make oracle COMPUTERSOFTWARE=DIR` compile
+corpus (109 vérifications en tout avec `ORACLE` et `V32IO` définis ; 2 de plus demandent `V32SRCMARK` et une arborescence GBtoV32). `make oracle COMPUTERSOFTWARE=DIR` compile
 les outils oracle.
 
 `tests/run_gaps.sh TOOLS`, `run_romcheck.sh TOOLS`, `run_fuzz.sh TOOLS`, `run_clock.sh TOOLS` (l'horloge de démarrage dans plusieurs fuseaux horaires autour des changements d'heure) et `run_memcard.sh TOOLS` (cartes mémoire et boîtes aux lettres v32dev) sont les suites différentielles contre la logique de console d'origine

@@ -353,6 +353,8 @@ OFFSET is the full 32-bit/4-byte memory address (hex)
 OPCODE is the full 32-bit/4-byte instruction hex
 ```
 
+Los archivos de salida (capturas de pantalla, volcados, estados guardados, estadísticas, perfiles, trazas y los archivos de almacenamiento y serie de `--v32dev-host`) crean su carpeta cuando todavía no existe, de modo que `--screenshot-file=out/shots/s%d.png` funciona en un árbol recién creado; un archivo normal donde debería haber una carpeta sigue fallando con el mensaje de siempre.
+
 Este es el resultado de `--help`; [docs/USAGE.es.md](docs/USAGE.es.md) (y `man v32sim`) describen cada opción, las variables de
 entorno, los archivos y los estados de salida. Las opciones que llevan un argumento lo admiten como `--opt=VALOR` o `--opt VALOR`;
 las opcionales (`--v32kbd`, `--v32mouse`, `--turbo`, `--fixed-clock`, `--screengrid`, `--v32dev-doorbell`) solo como `--opt=VALOR`.
@@ -1184,7 +1186,7 @@ $ v32sim --batch --fast -B StandardBios.v32 --v32kbd dos.v32 < session.cmd; echo
 
 `tests/run_tests.sh TOOLCHAIN V32IO_PROJECT` compila los cartuchos de prueba con
 las DevTools de Vircon32 y ejecuta: el conjunto de v32dev mediante
-`tests/v32sim_runner.sh` (un sucedáneo de `dev_rom_runner`: 98 comprobaciones de dispositivos
+`tests/v32sim_runner.sh` (un sucedáneo de `dev_rom_runner`: 109 comprobaciones de dispositivos
 de almacenamiento y serie, caída y recuperación del anfitrión, tarjetas con y sin formato, y los escenarios del servidor v32dev: `V32DEV_SERVER`, `serial:stdio`, `serial:tcp`), las
 comprobaciones de v32kbd (órdenes, entrada del anfitrión con secuencias de escape, caracteres tecleados,
 orden de los eventos), el viaje de ida y vuelta del desensamblado de inmediatos en coma flotante, `load bios:` y
@@ -1203,7 +1205,7 @@ cartucho lo hace `tests/mkcart.py`, y la BIOS es `tests/gaps/bios.asm`.
 `tests/run_stubbios_tests.sh` (`make test`; sin cadena de herramientas; 21 comprobaciones, 22 con `STOCK=StandardBios.v32`, que añade la comparación del estado de la máquina al ceder el control con `tools/v32sim-statediff.py`) comprueba la StubBios incluida: arranque, errores y el registro `V32ERR`.
 
 `tests/run_kbd_sync_tests.sh` (`make test`; 22 comprobaciones, sin cadena de herramientas: entrega de v32kbd con un programa ocupado, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) y `tests/run_cli_tests.sh` (también `make test`; 144 comprobaciones, sin cadena de herramientas: la línea de
+`--halt-status`, `regex:`) y `tests/run_cli_tests.sh` (también `make test`; 174 comprobaciones, sin cadena de herramientas: la línea de
 órdenes, los textos de ayuda y los códigos de salida) y `tests/run_v32dev_server_tests.sh` (también `make test`; 84 comprobaciones, sin cadena de herramientas ni
 v32io: `V32DEV_SERVER`/`V32DEV_CHn`, `serial:tcp`, el análisis de SPEC, los tipos de `dev format`).
 
@@ -1215,7 +1217,7 @@ idénticas en diferido / inmediato / turbo, y el aviso de cola descartada.
 concordancia con la lógica de consola original: autocomprobación superada/fallida en ambos motores, símbolos de un `.asm` del compilador original,
 `--frame-stats` contra `v32prof`, reproducción del mando contra `v32peek`, `bt` a nivel de código fuente en un cartucho compilado con el compilador original,
 sesiones de pantalla de referencia, `v32sim-peek.sh`, `v32sim-addrprof.py`, `locals` en cartuchos de C y Lua, `--input` y el ejecutor
-del corpus (98 comprobaciones en total con `ORACLE` y `V32IO` definidas; 2 más necesitan `V32SRCMARK` y un árbol de GBtoV32). `make oracle COMPUTERSOFTWARE=DIR` compila
+del corpus (109 comprobaciones en total con `ORACLE` y `V32IO` definidas; 2 más necesitan `V32SRCMARK` y un árbol de GBtoV32). `make oracle COMPUTERSOFTWARE=DIR` compila
 las herramientas de oráculo.
 
 `tests/run_gaps.sh TOOLS`, `run_romcheck.sh TOOLS`, `run_fuzz.sh TOOLS`, `run_clock.sh TOOLS` (el reloj de arranque en varias zonas horarias alrededor de los cambios de horario de verano) y `run_memcard.sh TOOLS` (tarjetas de memoria y buzones v32dev) son los conjuntos diferenciales contra la lógica de consola original

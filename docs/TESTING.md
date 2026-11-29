@@ -85,7 +85,7 @@ compare. From GBtoV32's Homebrew Hub harness, without the Game Boy parts.
 
 ## 5. Host devices
 
-`tests/v32sim_runner.sh` makes v32sim a drop-in for the v32io project's `dev_rom_runner`, so its `dev_rom_test.py` (98 checks:
+`tests/v32sim_runner.sh` makes v32sim a drop-in for the v32io project's `dev_rom_runner`, so its `dev_rom_test.py` (109 checks:
 storage, serial, host crash and recovery, and, since v32io 20261105, the scenarios against the emulator's built-in v32dev server: `V32DEV_SERVER` /
 `V32DEV_CH0..3`, `serial:stdio`, `serial:tcp`, a mailbox that never reaches the card file; v32sim has that server too, and the runner passes standard input and
 output through when a channel is `serial:stdio`). `tests/run_v32dev_server_tests.sh` (84 checks, no toolchain, no v32io) tests the server's environment, `serial:tcp`, SPEC parsing and `dev format` types. For tests that must act on the host between two
@@ -103,8 +103,8 @@ it preloads `tests/ref/faketime.c` (`LD_PRELOAD`, `V32_FAKE_TIME`) so `time()` r
 words read, writes made, the card file left behind, and the size/signature checks. Add a case when you find a divergence:
 a short `.asm`, the `;@ frames=N dump=...` header, and it fails until v32sim is fixed. `make check TC=DIR [V32IO=DIR] [SRCMARK=FILE]`
 (`tools/v32sim-check.sh`) runs every suite of `tests/` from one toolchain directory and prints one summary line; `make check` runs clock and memcard too
-(memcard is skipped without `vrun`; the harness, `tests/run_harness_tests.sh`, is 98 checks with `ORACLE` and `V32IO` set, 95 without; 2 more need `V32SRCMARK` and a GBtoV32 tree). `make test` runs the
-ones that need no toolchain: `tests/run_kbd_sync_tests.sh`, `tests/run_cli_tests.sh` (command line, help texts, exit statuses; 144 checks) and `tests/run_stubbios_tests.sh` (the bundled StubBios: boot, hand-over, error handler; 21 checks, 22 with `STOCK=StandardBios.v32`, which compares the machine state at the hand-over with `tools/v32sim-statediff.py`) and `tests/run_present_tests.sh` (a frame that misses `WAIT` is shown as the 250,000-cycle tick left it; 3 checks).
+(memcard is skipped without `vrun`; the harness, `tests/run_harness_tests.sh`, is 109 checks with `ORACLE` and `V32IO` set, 95 without; 2 more need `V32SRCMARK` and a GBtoV32 tree). `make test` runs the
+ones that need no toolchain: `tests/run_kbd_sync_tests.sh`, `tests/run_cli_tests.sh` (command line, help texts, exit statuses; 174 checks) and `tests/run_stubbios_tests.sh` (the bundled StubBios: boot, hand-over, error handler; 21 checks, 22 with `STOCK=StandardBios.v32`, which compares the machine state at the hand-over with `tools/v32sim-statediff.py`) and `tests/run_present_tests.sh` (a frame that misses `WAIT` is shown as the 250,000-cycle tick left it; 3 checks).
 
 ## 7. What exit statuses mean
 

@@ -833,7 +833,7 @@ static void  write_files (void)
     if (nhits > 0)
     {
         snprintf (path, sizeof path, "%s.traps.txt", (char *) v32trace_out);
-        f = fopen (path, "w");
+        f = v32_fopen_out (path, "w");
         if (f != NULL)
         {
             const char *slash = strrchr ((char *) cartfile, '/');
@@ -880,7 +880,7 @@ static void  write_files (void)
     // blocks that ran: instructions per guest block, ascending by location
     {
         snprintf (path, sizeof path, "%s.blocks.txt", (char *) v32trace_out);
-        f = fopen (path, "w");
+        f = v32_fopen_out (path, "w");
         if (f != NULL)
         {
             uint64_t *sum = NULL;
@@ -1327,7 +1327,7 @@ static void  write_report (void)
     uint32_t    last = 0;
 
     snprintf (path, sizeof path, "%s.trace.txt", (char *) v32trace_out);
-    f = fopen (path, "w");
+    f = v32_fopen_out (path, "w");
     if (f == NULL)  return;
     {
         FILE *c = fopen ((char *) cartfile, "rb");           // the ROM header: the title is bytes 16..79

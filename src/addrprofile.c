@@ -366,7 +366,7 @@ void  addrprof_write (void)
 
     if (profile_out != NULL)
     {
-        fptr = fopen ((char *) profile_out, "wb");
+        fptr = v32_fopen_out ((char *) profile_out, "wb");
         if (fptr == NULL)
         {
             fprintf (stderr, "[ERROR] could not write the profile '%s'\n", profile_out);

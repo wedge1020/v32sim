@@ -77,7 +77,7 @@ void  ft_frame (uint64_t previous_end, uint64_t t_enter, uint64_t t_throttle, ui
     {
         if (flog == NULL)
         {
-            flog = fopen ((char *) frame_log_out, "wb");
+            flog = v32_fopen_out ((char *) frame_log_out, "wb");
             if (flog == NULL)
             {
                 fprintf (stderr, "[ERROR] could not write the frame log '%s'\n", frame_log_out);

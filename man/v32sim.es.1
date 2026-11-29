@@ -1,4 +1,4 @@
-.TH V32SIM 1 "noviembre de 2026" "v32sim 20261126-dev" "Comandos de usuario"
+.TH V32SIM 1 "noviembre de 2026" "v32sim 20261128-dev" "Comandos de usuario"
 .SH NOMBRE
 v32sim \- simulador sin interfaz y depurador paso a paso para la consola de fantas\('ia Vircon32
 .SH SINOPSIS
@@ -48,6 +48,11 @@ Las opciones con un valor opcional escritas
 lo admiten solo en la forma pegada,
 .BR \-\-nombre=\fIX\fP .
 .SH OPCIONES
+Los archivos de salida (capturas de pantalla, vol\('ados, estados guardados, estad\('isticas, perfiles, trazas y los archivos de almacenamiento y serie de
+.BR \-\-v32dev\-host )
+crean su carpeta cuando todav\('ia no existe, de modo que
+.B \-\-screenshot\-file=out/shots/s%d.png
+funciona en un \('arbol reci\('en creado; un archivo normal donde deber\('ia haber una carpeta sigue fallando con el mensaje de siempre.
 .SS Carga y BIOS
 .TP
 .BI \-B ", " \-\-biosfile= ARCHIVO

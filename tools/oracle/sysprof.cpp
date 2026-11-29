@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 #include <cstring>
+#include "../../inc/portable.h"      // v32_fopen_out: output files get their missing folders
 using namespace V32;
 static void NoColor( GPUColor ) {}
 static void NoQuad( GPUQuad& ) {}
@@ -105,7 +106,7 @@ int main( int argc, char** argv )
     uint32_t a_sw = globals.count( "swap_switches" ) ? globals[ "swap_switches" ] : 0, a_mv = globals.count( "swap_words_moved" ) ? globals[ "swap_words_moved" ] : 0;
     int frame = 0, done_frame = -1; bool armed = false;
     uint64_t cyc = 0;
-    FILE* tl = getenv( "TIMELINE" ) ? fopen( getenv( "TIMELINE" ), "w" ) : nullptr;
+    FILE* tl = getenv( "TIMELINE" ) ? v32_fopen_out( getenv( "TIMELINE" ), "w" ) : nullptr;
     std::set<int> seen; std::map<std::string,uint64_t> subself; std::map<uint32_t,uint64_t> unkip; std::map<std::string,uint64_t> callers; const char* CW = getenv( "CALLERS" );
     for( ; frame < maxframes && !console.IsCPUHalted(); frame++ )
     {
@@ -149,7 +150,7 @@ int main( int argc, char** argv )
     }
     if( getenv( "DUMPCONS" ) && globals.count( "cons_buf" ) ) { uint32_t a = globals[ "cons_buf" ]; int R = atoi( getenv( "DUMPCONS" ) ), C = 64;
         for( int r = 0; r < R; r++ ) { std::string l; for( int c = 0; c < C; c++ ) { uint32_t ch = ram( a + r * C + c ); l += ( ch >= 32 && ch < 127 ) ? (char)ch : '.'; } printf( "|%s|\n", l.c_str() ); } }
-    if( getenv( "RAMDUMP" ) ) { FILE* d = fopen( getenv( "RAMDUMP" ), "wb" ); fwrite( &console.RAM.Memory[ 0 ], 4, console.RAM.Memory.size(), d ); fclose( d ); }
+    if( getenv( "RAMDUMP" ) ) { FILE* d = v32_fopen_out( getenv( "RAMDUMP" ), "wb" ); fwrite( &console.RAM.Memory[ 0 ], 4, console.RAM.Memory.size(), d ); fclose( d ); }
     uint64_t total = 0; for( auto v : self ) total += v;
     printf( "frames: %d (test_errors>=0 at frame %d, value %d) swaps=%u moved=%u\n", frame, done_frame, a_err ? (int32_t)ram( a_err ) : 0, ram( a_sw ), ram( a_mv ) );
     std::vector<std::pair<uint64_t,int>> rows;

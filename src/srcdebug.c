@@ -74,6 +74,32 @@ static int  is_entry (const linked_l *n, int use_c)
             ((n -> NUMBER != 0) || (0 == strcmp (n -> name, "-"))));
 }
 
+// v32cc's local labels (.for_10_start, ...) come out of the linker as __function_FUNC__for_10_start in the debug file's name
+// column. That is not a function: a frame is named after the enclosing one (FUNC, with or without the __function_ prefix),
+// which is the name in effect when the label is met. The name must be FUNC's own text up to the double underscore.
+static int  is_local_label (const char *name, const char *enclosing)
+{
+    const char  *rest  = name;
+    const char  *cut   = NULL;
+    const char  *enc   = enclosing;
+
+    if ((enclosing == NULL) || (0 != strncmp (name, "__function_", 11)))
+    {
+        return (FALSE);
+    }
+    rest  = name + 11;
+    cut   = strstr (rest + 1, "__");
+    if (cut == NULL)
+    {
+        return (FALSE);
+    }
+    if (0 == strncmp (enc, "__function_", 11))
+    {
+        enc  = enc + 11;
+    }
+    return ((strlen (enc) == (size_t) (cut - rest)) && (0 == strncmp (enc, rest, (size_t) (cut - rest))));
+}
+
 static void  build (void)
 {
     linked_l  *n      = NULL;
@@ -170,9 +196,13 @@ static void  build (void)
         {
             carry  = NULL;
         }
-        else if (tab[i].func != NULL)
+        else if ((tab[i].func != NULL) && (is_local_label (tab[i].func, carry) == FALSE))
         {
             carry  = tab[i].func;
+        }
+        else if (tab[i].func != NULL)
+        {
+            tab[i].func  = carry;                // a compiler's loop / branch label inside the function: not a function
         }
         else
         {
