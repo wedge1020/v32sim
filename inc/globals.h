@@ -322,6 +322,8 @@ int       cli_screengrid (const char *);                     // --screengrid[=SP
 int       shots_set_frames (const char *);                   // --screenshot-at=FRAMES (shots.c)
 void      shots_set_file (const char *);                     // --screenshot-file=PATTERN
 void      shots_frame (void);
+int       shots_pending (void);                              // a requested frame is still to come (--max-frames waits)
+int       shots_complete (void);                             // every requested screenshot was written
 void      shots_report (void);                               // at exit: frames asked for and never reached
 void      gpu_grid_show  (FILE *);
 void      gpu_noextra    (int);

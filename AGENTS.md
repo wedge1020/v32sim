@@ -22,7 +22,7 @@ AGENTS.md) and `docs/TOOLS.md` (which tool for which question). The rest of this
   need what `v32cc -g` + `v32as -g` write (`NAME.asm.sym`, `NAME.vbin.debug`, `NAME.vbin.vars`). For a cartridge built with
   the stock tools, v32opt's `scripts/v32srcmark.py` adds `;@src` markers; without it v32sim only has addresses and
   the `%define global_X N` data symbols. `tools/v32mkcart.sh` builds either way.
-- stdout is for what the script asked for, stderr for diagnostics (`--batch`). Exit statuses are an interface: 0 ok, 1 an
+- stdout is for what the script asked for, stderr for diagnostics (`--batch`). Exit statuses are an interface: 0 ok (also `-x` at the frame limit when every `--screenshot-at` shot was taken), 1 an
   `expect` failed / `until` timed out / `--expect-reach` missed (`EXPECT MISSED`), 2 frame limit (`-x`), 3 system error (`-x`), 4 unparsable command (`--batch`), 5 `--dump`
   could not print what was asked, `quit N` overrides; 11 / 12 / 21 at startup (file not opened / not read / not a V32 file).
 

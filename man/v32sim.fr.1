@@ -1,4 +1,4 @@
-.TH V32SIM 1 "novembre 2026" "v32sim 20261128-dev" "Commandes utilisateur"
+.TH V32SIM 1 "novembre 2026" "v32sim 20261129-dev" "Commandes utilisateur"
 .SH NOM
 v32sim \- simulateur sans interface et d\('ebogueur pas \(`a pas pour la console de fantaisie Vircon32
 .SH SYNOPSIS
@@ -201,7 +201,9 @@ Ne d\('emarre pas en mode pas \(`a pas.
 .BI \-\-max\-frames= N
 S'arr\(^ete apr\(`es
 .I N
-images, compt\('ees depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas).
+images, compt\('ees depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas), ou plus tard : avec
+.B \-\-screenshot\-at
+l'ex\('ecution continue jusqu'\(`a l'\('ecriture de la derni\(`ere capture demand\('ee.
 .TP
 .B \-\-fast
 Ne bride pas \(`a la vitesse du temps r\('eel.
@@ -415,10 +417,10 @@ ou
 s\('epar\('es par des virgules.
 L'image 0 est la premi\(`ere image qui se termine avec le compteur de programme
 dans la cartouche, c'est-\(`a-dire une fois que le BIOS a pass\('e la main (le logo du
-de StandardBios dure environ 250 images, que
+de StandardBios dure environ 250 images ; le StubBios fourni passe la main \(`a l'image 2).
 .B \-\-max\-frames
-compte aussi ; le StubBios fourni passe la main \(`a l'image 2).
-Les images que l'ex\('ecution n'a jamais atteintes sont signal\('ees sur la sortie
+compte depuis la mise sous tension, mais l'ex\('ecution ne s'arr\(^ete pas avant l'\('ecriture de la derni\(`ere image demand\('ee.
+Les images que l'ex\('ecution n'a jamais atteintes (la cartouche n'a pas d\('emarr\('e, HLT ou erreur CPU avant) sont signal\('ees sur la sortie
 d'erreur standard \(`a la sortie.
 .TP
 .BI \-\-screenshot\-file= PATTERN
@@ -931,7 +933,10 @@ Le programme a ex\('ecut\('e HLT (sauf avec
 .BR \-\-halt\-status ),
 ou
 .B quit
-ou la fin de l'entr\('ee.
+ou la fin de l'entr\('ee, ou (avec
+.BR \-x )
+la limite d'images apr\(`es l'\('ecriture de toutes les captures de
+.BR \-\-screenshot\-at .
 .TP
 .B 1
 Un
@@ -953,7 +958,10 @@ erron\('e.
 .TP
 .B 2
 La limite d'images a \('et\('e atteinte
-.RB ( \-x ).
+.RB ( \-x ;
+pas si toutes les captures demand\('ees avec
+.BR \-\-screenshot\-at
+ont \('et\('e \('ecrites : c'est le code 0).
 C'est aussi le code quand /dev/null ne peut pas \(^etre ouvert au d\('emarrage.
 .TP
 .B 3

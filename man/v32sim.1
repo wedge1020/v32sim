@@ -1,4 +1,4 @@
-.TH V32SIM 1 "November 2026" "v32sim 20261128-dev" "User Commands"
+.TH V32SIM 1 "November 2026" "v32sim 20261129-dev" "User Commands"
 .SH NAME
 v32sim \- headless simulator and single-step debugger for the Vircon32 fantasy console
 .SH SYNOPSIS
@@ -201,7 +201,9 @@ Do not start in single-step mode.
 Stop after
 .I N
 frames, counted from power-on (StandardBios's logo, about 250 frames, included;
-StubBios has none).
+StubBios has none), or later: with
+.B \-\-screenshot\-at
+the run goes on until the last requested screenshot is written.
 .TP
 .B \-\-fast
 Do not throttle to real time.
@@ -416,10 +418,10 @@ or
 comma separated.
 Frame 0 is the first frame that ends with the program counter in the
 cartridge, that is after the BIOS has handed over (StandardBios's logo takes
-about 250 frames, which
+about 250 frames; the bundled StubBios hands over at frame 2).
 .B \-\-max\-frames
-also counts; the bundled StubBios hands over at frame 2).
-Frames the run never reached are reported on standard error at exit.
+counts from power-on, but the run does not stop before the last requested frame is written.
+Frames the run never reached (the cartridge never started, HLT or a CPU error first) are reported on standard error at exit.
 .TP
 .BI \-\-screenshot\-file= PATTERN
 File name for those;
@@ -936,7 +938,11 @@ The program executed HLT (unless
 .BR \-\-halt\-status ),
 or
 .B quit
-or the end of input.
+or the end of input, or (with
+.BR \-x )
+the frame limit after every
+.B \-\-screenshot\-at
+shot was written.
 .TP
 .B 1
 An
@@ -957,7 +963,10 @@ without a terminal, a bad
 .TP
 .B 2
 The frame limit was reached
-.RB ( \-x ).
+.RB ( \-x ;
+not when every screenshot asked for with
+.B \-\-screenshot\-at
+was written: that is status 0).
 Also the status when /dev/null cannot be opened at startup.
 .TP
 .B 3

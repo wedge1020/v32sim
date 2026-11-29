@@ -1,4 +1,4 @@
-.TH V32SIM 1 "noviembre de 2026" "v32sim 20261128-dev" "Comandos de usuario"
+.TH V32SIM 1 "noviembre de 2026" "v32sim 20261129-dev" "Comandos de usuario"
 .SH NOMBRE
 v32sim \- simulador sin interfaz y depurador paso a paso para la consola de fantas\('ia Vircon32
 .SH SINOPSIS
@@ -203,7 +203,9 @@ No empieza en modo paso a paso.
 Se detiene tras
 .I N
 cuadros, contados desde el encendido (el logotipo de StandardBios, unos 250
-cuadros, incluido; StubBios no tiene).
+cuadros, incluido; StubBios no tiene), o m\('as tarde: con
+.B \-\-screenshot\-at
+la ejecuci\('on sigue hasta escribir la \('ultima captura pedida.
 .TP
 .B \-\-fast
 No limita la velocidad al tiempo real.
@@ -422,10 +424,10 @@ o
 separados por comas.
 El cuadro 0 es el primer cuadro que termina con el contador de programa en el
 cartucho, es decir, despu\('es de que la BIOS ha cedido el control (el logotipo
-de StandardBios dura unos 250 cuadros, que
+de StandardBios dura unos 250 cuadros; la StubBios incluida cede el control en el cuadro 2).
 .B \-\-max\-frames
-tambi\('en cuenta; la StubBios incluida cede el control en el cuadro 2).
-Los cuadros que la ejecuci\('on no lleg\('o a alcanzar se notifican por la salida de
+cuenta desde el encendido, pero la ejecuci\('on no se detiene antes de escribir el \('ultimo cuadro pedido.
+Los cuadros que la ejecuci\('on no lleg\('o a alcanzar (el cartucho no arranc\('o, HLT o error de CPU antes) se notifican por la salida de
 errores al salir.
 .TP
 .BI \-\-screenshot\-file= PATR\('ON
@@ -944,7 +946,10 @@ El programa ejecut\('o HLT (salvo
 .BR \-\-halt\-status ),
 o
 .B quit
-o el fin de la entrada.
+o el fin de la entrada, o (con
+.BR \-x )
+el l\('imite de cuadros tras escribir todas las capturas de
+.BR \-\-screenshot\-at .
 .TP
 .B 1
 Fall\('o un
@@ -967,7 +972,10 @@ incorrecto.
 .TP
 .B 2
 Se alcanz\('o el l\('imite de cuadros
-.RB ( \-x ).
+.RB ( \-x ;
+no si se escribieron todas las capturas pedidas con
+.BR \-\-screenshot\-at :
+eso es el estado 0).
 Tambi\('en es el estado cuando no se puede abrir /dev/null al arrancar.
 .TP
 .B 3

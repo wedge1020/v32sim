@@ -56,7 +56,7 @@ nothing else: no SDL, OpenGL or OpenAL).
 | `v32run BIOS CART CARD\|- ADDRESS [FRAMES]` | v32cxx | `--compat=v32run`: run to HLT, print one RAM word and `halted=`; the oracle's `test_errors` check |
 | `vrun --bios B --cart C [--memc F] [--keys S] [-f N] [-d N] [-a ADDR]` / `vrun PROG.vbin` | v32cc | `--compat=vrun`: RAM words and `STATUS halted\|timeout`; `.vbin` run as the BIOS |
 | `v32prof BIOS CART CART.vbin.debug SCRIPT [heavy%] [csv]` | v32cxx | per-frame CPU/GPU load by script segment; cycles per function (all frames and heavy frames); scripted input |
-| `v32shot BIOS CART SCRIPT PREFIX FRAME...` | v32cxx | PPM screenshots at chosen frames, scripted input |
+| `v32shot BIOS CART SCRIPT PREFIX FRAME...` | v32cxx | PPM screenshots at chosen frames (counted from power-on), scripted input; gamepad 0 connected by default, `V32_FIXED_TIME` / `--fixed-time` honoured, frames after a CPU halt written from the frozen screen (stderr says so) |
 | `v32gpureplay GPU.trace [--spu SPU.trace]` | v32sim | replay a `--gpu-trace` / `--spu-trace` on the stock GPU / SPU logic, time it ([TRACE-FORMAT.md](TRACE-FORMAT.md)) |
 | `v32peek BIOS CART SCRIPT FRAME ADDR COUNT...` | v32cxx | CPU state and RAM words at a frame, scripted input |
 | `v32trace-ref BIOS CART SCRIPT FRAMES OUTDIR [--norestart]` | new | the DesktopEmulator V32TRACE recorder, headless (built only from a ConsoleLogic patched with GBtoV32's `emulator-v32trace.patch`); script lines may also be `FRAME mark NOTE` |

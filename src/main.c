@@ -1208,7 +1208,7 @@ int32_t   main (int32_t  argc, char **argv)
         }
     }
 
-    if ((frame_limit == TRUE) && (exitstatus == 0) && (exitflag == TRUE))
+    if ((frame_limit == TRUE) && (exitstatus == 0) && (exitflag == TRUE) && (shots_complete () == FALSE))
     {
         exitstatus                  = 2;
     }

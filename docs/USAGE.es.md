@@ -117,7 +117,7 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 | Opción | Significado |
 |---|---|
 | `-r, --run` | No empieza en modo paso a paso: ejecuta hasta un punto de ruptura, un punto de vigilancia, HLT o el límite de cuadros. |
-| `--max-frames=N` | Se detiene tras N cuadros, contados desde el encendido (el logotipo de StandardBios, unos 250 cuadros, incluido; StubBios no tiene; estado de salida 2 con `-x`). |
+| `--max-frames=N` | Se detiene tras N cuadros, contados desde el encendido (el logotipo de StandardBios, unos 250 cuadros, incluido; StubBios no tiene; estado de salida 2 con `-x`). Con `--screenshot-at` la ejecución sigue más allá de N hasta escribir la última captura pedida (estado 0 entonces). |
 | `--fast` | No limita la velocidad al tiempo real. |
 | `--frame-us=N` | Microsegundos de reloj de pared por cuadro. Por defecto 16666; 0 = `--fast`. |
 | `--turbo[=report]` | `--fast`, más avance rápido de los bucles de espera y descarte de una cola de píxeles de la GPU llena en lugar de pintarla (las capturas de pantalla pueden salir incompletas). `=report` imprime en stderr al salir lo que se omitió. README «Velocidad y modo turbo». Desactivado mientras algo vigile instrucciones individuales. |
@@ -171,7 +171,7 @@ Los archivos de salida (capturas de pantalla, volcados, estados guardados, estad
 
 | Opción | Significado |
 |---|---|
-| `--screenshot-at=CUADROS` | Escribe la pantalla (PNG) tras estos cuadros del cartucho: `N`, `A-B`, `A-B/PASO`, separados por comas. El cuadro 0 es el primer cuadro que termina con el contador de programa en el cartucho, es decir, después de que la BIOS ha cedido el control (el logotipo de StandardBios dura unos 250 cuadros, que `--max-frames` también cuenta; la StubBios incluida cede el control en el cuadro 2). Los cuadros que la ejecución no llegó a alcanzar se notifican por stderr al salir. |
+| `--screenshot-at=CUADROS` | Escribe la pantalla (PNG) tras estos cuadros del cartucho: `N`, `A-B`, `A-B/PASO`, separados por comas. El cuadro 0 es el primer cuadro que termina con el contador de programa en el cartucho, es decir, después de que la BIOS ha cedido el control (el logotipo de StandardBios dura unos 250 cuadros; `--max-frames` cuenta desde el encendido, pero la ejecución no se detiene antes de escribir el último cuadro pedido, así que `--max-frames=400 --screenshot-at=300` funciona; la StubBios incluida cede el control en el cuadro 2). Los cuadros que la ejecución no llegó a alcanzar (el cartucho no arrancó, HLT o error de CPU antes) se notifican por stderr al salir. |
 | `--screenshot-file=PAT` | Nombre de archivo para ellas; `%d` = el cuadro (estilo printf, p. ej. `%05d`). Por defecto `v32sim-shot-%05d.png`. |
 | `--screengrid[=SPEC]` | Cuadrícula sobre las capturas: `DX[xDY]`, `color=C`, `alpha=N`, `labels`/`nolabels`, separados por comas. Por defecto 40x40. |
 | `--highlight=T:R[:COLOR]` | Perfila la región R de la textura T (`bios:R` para la textura de la BIOS); separados por comas. |
@@ -247,9 +247,9 @@ Escritos:
 
 | Estado | Significado |
 |---|---|
-| 0 | Fin normal: el programa ejecutó HLT (salvo `--halt-status`), o `quit`, o fin de la entrada. |
+| 0 | Fin normal: el programa ejecutó HLT (salvo `--halt-status`), o `quit`, o fin de la entrada, o (con `-x`) el límite de cuadros tras escribir todas las capturas de `--screenshot-at`. |
 | 1 | Falló una comprobación: falló un `expect`, un `until` agotó su tiempo o `--expect-reach` no llegó a su etiqueta (`EXPECT MISSED`; prevalece sobre 2 y 3). Problemas de arranque que salen con 1: una opción o un valor de opción incorrectos (también `-L` con un modo desconocido), un archivo de `-C` que no se puede abrir, `--tty` sin terminal, un `--v32dev-host` incorrecto. |
-| 2 | Se alcanzó el límite de cuadros (solo con `-x`). También es el estado cuando no se puede abrir `/dev/null` al arrancar. |
+| 2 | Se alcanzó el límite de cuadros (solo con `-x`; no cuando se dio `--screenshot-at` y se escribieron todas las capturas pedidas: es un fin normal, estado 0). También es el estado cuando no se puede abrir `/dev/null` al arrancar. |
 | 3 | Error de sistema (solo con `-x`; la ejecución se detiene en lugar de entrar en el manejador de errores de la BIOS). |
 | 4 | `--batch` no pudo analizar una orden (o falló una orden `dev`). |
 | 5 | `--dump` no pudo imprimir lo pedido (especificación incorrecta, símbolo desconocido, memoria ilegible), cuando nada más fijó un estado. |

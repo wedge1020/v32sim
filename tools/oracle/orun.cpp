@@ -63,6 +63,10 @@
 //  v32prof and v32peek (v32c++'s tools) are --compat=prof / --compat=peek, with their command lines and output:
 //    v32prof BIOS CART CART.vbin.debug SCRIPT [heavy%=85] [csv]    v32peek BIOS CART SCRIPT FRAME ADDRESS COUNT [...]
 //    v32shot BIOS CART SCRIPT OUT_PREFIX FRAME [FRAME...]   (PPM screenshots with a software rasterizer of the console's quads)
+//    v32shot frames count from power-on (BIOS frames included). Gamepad 0 is connected from the start, as with v32orun -p (a script line
+//    "0 connect 0 0" unplugs it); V32_FIXED_TIME or --fixed-time (anywhere on the command line) starts the clock at the fixed
+//    date/time of the other modes. If the CPU halts (HLT, BIOS error screen) the screen stays frozen: the later frames asked for are
+//    still written, from that screen, and stderr says so ("the CPU halted at frame N; the K later frame(s) ... frozen screen"); exit 0.
 //  SCRIPT, one command per line (# comments): "<frame> connect <port> <0|1>", "<frame> press|release|tap <port> <control>"
 //  (left right up down start a b x y l r), "<frame> segment <name>" and "<frame> end" (v32prof). tools/vprof2cmd.py turns
 //  the same script into v32sim commands.
@@ -698,8 +702,25 @@ static void shot_draw(GPUQuad& q)
         }
 }
 
+static bool write_shot(const char* prefix, int frame)
+{
+    string path = string(prefix) + to_string(frame) + ".ppm";
+    FILE* f = v32_fopen_out(path.c_str(), "wb");
+    if (f == NULL) { perror(path.c_str()); return false; }
+    fprintf(f, "P6\n%d %d\n255\n", SHOT_W, SHOT_H);
+    fwrite(shot_screen.data(), 1, shot_screen.size(), f);
+    fclose(f);
+    printf("frame %d -> %s\n", frame, path.c_str());
+    return true;
+}
+
 static int compat_shot(int argc, char** argv)
 {
+    bool fixed_time = getenv("V32_FIXED_TIME") != nullptr;      // as the other modes: V32_FIXED_TIME or --fixed-time
+    for (int i = 1; i < argc; ) {
+        if (!strcmp(argv[i], "--fixed-time")) { fixed_time = true; for (int j = i; j < argc; j++) argv[j] = argv[j + 1]; argc--; }
+        else i++;
+    }
     if (argc < 6) { fprintf(stderr, "usage: v32shot bios.v32 cart.v32 script out_prefix frame [frame...]\n"); return 2; }
     Callbacks::ClearScreen = shot_clear;
     Callbacks::DrawQuad = shot_draw;
@@ -711,6 +732,7 @@ static int compat_shot(int argc, char** argv)
     set<int> shots;
     for (int i = 5; i < argc; i++) shots.insert(atoi(argv[i]));
     int last_frame = *shots.rbegin();
+    int frozen = 0;
     vector<pair<int, GamepadControls>> pending_release;
     try {
         con.LoadBios(argv[1]);
@@ -722,8 +744,16 @@ static int compat_shot(int argc, char** argv)
             con.LoadMemoryCard(card);
         }
         con.SetPower(true);
+        if (fixed_time) { con.Timer.CurrentDate = (2026 << 16) | 100; con.Timer.CurrentTime = 12 * 3600; }
+        con.SetGamepadConnection(0, true);     // as v32orun -p: gamepad 0 is plugged in unless the script says "connect 0 0"
         size_t next = 0;
-        for (int frame = 0; frame <= last_frame && !con.IsCPUHalted(); frame++) {
+        int halted_at = -1;
+        for (int frame = 0; frame <= last_frame; frame++) {
+            if (halted_at >= 0) {
+                // the CPU halted (HLT, or the BIOS error screen): the screen stays as it was, so the later frames asked for are written from it
+                if (shots.count(frame)) { if (!write_shot(argv[4], frame)) return 1; frozen++; }
+                continue;
+            }
             for (auto& r : pending_release) con.SetGamepadControl(r.first, r.second, false);
             pending_release.clear();
             for (; next < script.size() && script[next].frame == frame; next++) {
@@ -731,17 +761,13 @@ static int compat_shot(int argc, char** argv)
                 apply_script_cmd(script[next], pending_release);
             }
             con.RunNextFrame();
-            if (shots.count(frame)) {
-                string path = string(argv[4]) + to_string(frame) + ".ppm";
-                FILE* f = v32_fopen_out(path.c_str(), "wb");
-                if (f == NULL) { perror(path.c_str()); return 1; }
-                fprintf(f, "P6\n%d %d\n255\n", SHOT_W, SHOT_H);
-                fwrite(shot_screen.data(), 1, shot_screen.size(), f);
-                fclose(f);
-                printf("frame %d -> %s\n", frame, path.c_str());
-            }
+            if (shots.count(frame) && !write_shot(argv[4], frame)) return 1;
+            if (con.IsCPUHalted()) halted_at = frame;
         }
-        if (con.IsCPUHalted()) printf("CPU halted\n");
+        if (halted_at >= 0) {
+            printf("CPU halted\n");
+            if (frozen > 0) fprintf(stderr, "v32shot: the CPU halted at frame %d; the %d later frame(s) asked for were written from the frozen screen\n", halted_at, frozen);
+        }
         if (con.HasMemoryCard()) con.SaveMemoryCard();
     } catch (const exception& e) { fprintf(stderr, "v32shot: %s\n", e.what()); return 1; }
     return 0;

@@ -74,7 +74,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --input2=SCRIPT       the same for gamepad 2 (port 1; V32TRACE input2=, @FILE reads its V32_INPUT2= line)\n");
     fprintf (stdout, "     --screenshot-at=FRAMES  write the screen after these cartridge frames (N, A-B, A-B/STEP, comma\n");
     fprintf (stdout, "                           separated); frame 0 is the first one the cartridge runs, after the BIOS hands over\n");
-    fprintf (stdout, "                           (StandardBios's logo takes ~250 frames, and --max-frames counts them too)\n");
+    fprintf (stdout, "                           (--max-frames counts from power-on, but the run goes on until the last one)\n");
     fprintf (stdout, "     --screenshot-file=PAT   file name for those; %%d = the frame (default v32sim-shot-%%05d.png)\n");
     fprintf (stdout, "     --screengrid[=SPEC]     grid over screenshots: DX[xDY],color=C,alpha=N,labels|nolabels (default 40x40)\n");
     fprintf (stdout, "     --highlight=T:R[:COLOR] outline texture T region R (or bios:R) in screenshots; comma separated\n");
@@ -105,7 +105,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "                           instruction line, display list or register summary; stdout holds only what\n");
     fprintf (stdout, "                           print, console, ... print; acknowledgements and stop reasons go to stderr;\n");
     fprintf (stdout, "                           a failed expect or timed-out until ends the run with status 1\n");
-    fprintf (stdout, " -x, --exit-status         exit status tells how the program ended: 0 HLT, 2 frame limit,\n");
+    fprintf (stdout, " -x, --exit-status         exit status tells how the program ended: 0 HLT (or the frame limit with every --screenshot-at shot taken), 2 frame limit,\n");
     fprintf (stdout, "                           3 system error (stops instead of entering the BIOS handler)\n");
     fprintf (stdout, "                           (always: 1 a check failed (expect, until, --expect-reach) or a bad option, 4 --batch could not parse a command, 5 --dump failed,\n");
     fprintf (stdout, "                           N 'quit N'; at startup 11 a file cannot be opened, 12 not read, 21 not a V32 file)\n");

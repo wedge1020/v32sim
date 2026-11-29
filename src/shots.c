@@ -22,6 +22,7 @@ typedef struct { int32_t from, to, step; } item_t;
 static item_t     items[MAX_ITEMS];
 static int        nitems    = 0;
 static int        nframes   = 0;
+static int32_t    last_cf   = -1;                       // the last cart frame asked for
 static const char *pattern  = "v32sim-shot-%05d.png";
 static int        ntaken    = 0;                        // screenshots written
 static int32_t    next_cf   = -1;                       // the cart frame that just ended, once the cart runs
@@ -48,6 +49,7 @@ int  shots_set_frames (const char *spec)
 
     nitems   = 0;
     nframes  = 0;
+    last_cf  = -1;
     for (p = strtok (copy, ","); (p != NULL) && (ok == 1); p = strtok (NULL, ","))
     {
         item_t  it  = { 0, 0, 1 };
@@ -72,6 +74,7 @@ int  shots_set_frames (const char *spec)
         items[nitems]  = it;
         nitems         = nitems + 1;
         nframes        = nframes + ((it.to - it.from) / it.step) + 1;
+        if (it.to - ((it.to - it.from) % it.step) > last_cf)  { last_cf = it.to - ((it.to - it.from) % it.step); }
     }
     free (copy);
     if (ok == 0)
@@ -85,6 +88,24 @@ int  shots_set_frames (const char *spec)
 void  shots_set_file (const char *pat)
 {
     pattern  = pat;
+}
+
+//
+// TRUE while the cartridge runs and a requested frame is still to come: --max-frames waits for it
+// (it never extends a run in which the cartridge has not started, so a BIOS that does not hand over still ends)
+//
+int  shots_pending (void)
+{
+    return ((nitems > 0) && (next_cf >= 0) && (next_cf < last_cf)) ? TRUE : FALSE;
+}
+
+//
+// TRUE when screenshots were asked for and every one was written: the run did what it was asked, even if
+// --max-frames is what ended it
+//
+int  shots_complete (void)
+{
+    return ((nitems > 0) && (ntaken >= nframes)) ? TRUE : FALSE;
 }
 
 //
@@ -162,7 +183,7 @@ void  shots_report (void)
     else
     {
         fprintf (stderr, "[WARNING] --screenshot-at: %d of %d screenshots taken: the run ended after cartridge frame %d "
-                         "(--max-frames counts frames from power-on, the BIOS logo included)\n",
+                         "(the run ended by HLT, a CPU error or a command before it)\n",
                  ntaken, nframes, (int) next_cf);
     }
 }

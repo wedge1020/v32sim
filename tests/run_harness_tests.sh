@@ -246,6 +246,22 @@ if [ $HAVE_ORACLE = 1 ] && [ -x "$ORACLE/v32orun" ]; then
     printf '0 connect 1 1\n5 segment run\n20 end\n' > "$W/pp.script"
     [ -x "$ORACLE/v32shot" ] && ok "v32shot is a wrapper over v32orun" || bad "v32shot wrapper missing"
     r=$("$ORACLE/v32shot" "$V32BIOS" "$W/ex/hello_text.v32" "$W/pp.script" "$W/vs" 20 2>&1); [ -s "$W/vs20.ppm" ] && [ "$(head -c 2 "$W/vs20.ppm")" = P6 ] && ok "v32shot wrapper writes a 640x360 PPM" || bad "v32shot: $r"
+    sh "$T/v32mkcart.sh" -o "$W/shp" "$EX/shot_probe.c" >/dev/null || exit 2
+    px() { tail -c3 "$1" | od -An -tx1 | tr -d ' \n'; }
+    printf '0 press 0 a\n' > "$W/sh_a.script"; printf '0 connect 0 0\n0 press 0 a\n' > "$W/sh_off.script"; : > "$W/sh_none.script"
+    "$ORACLE/v32shot" "$V32BIOS" "$W/shp/shot_probe.v32" "$W/sh_a.script" "$W/sa" 400 >/dev/null 2>&1
+    [ "$(px "$W/sa400.ppm")" = ff0000 ] && ok "v32shot: gamepad 0 is connected without a 'connect' line" || bad "v32shot: gamepad 0 not connected by default ($(px "$W/sa400.ppm"))"
+    "$ORACLE/v32shot" "$V32BIOS" "$W/shp/shot_probe.v32" "$W/sh_off.script" "$W/so" 400 >/dev/null 2>&1
+    [ "$(px "$W/so400.ppm")" = 000000 ] && ok "v32shot: '0 connect 0 0' unplugs gamepad 0" || bad "v32shot: connect 0 0 ($(px "$W/so400.ppm"))"
+    "$ORACLE/v32shot" "$V32BIOS" "$W/shp/shot_probe.v32" "$W/sh_none.script" "$W/sf" 400 >/dev/null 2>&1
+    [ "$(px "$W/sf400.ppm")" != ffff00 ] && [ "$(px "$W/sf400.ppm")" != 00ff00 ] && ok "v32shot: without V32_FIXED_TIME the clock is the host's" || bad "v32shot: host clock read as the fixed time"
+    V32_FIXED_TIME=1 "$ORACLE/v32shot" "$V32BIOS" "$W/shp/shot_probe.v32" "$W/sh_a.script" "$W/sv" 400 >/dev/null 2>&1
+    [ "$(px "$W/sv400.ppm")" = ffff00 ] && ok "v32shot: V32_FIXED_TIME starts the clock at the fixed date/time" || bad "v32shot: V32_FIXED_TIME ($(px "$W/sv400.ppm"))"
+    "$ORACLE/v32shot" --fixed-time "$V32BIOS" "$W/shp/shot_probe.v32" "$W/sh_a.script" "$W/sg" 400 >/dev/null 2>&1
+    [ "$(px "$W/sg400.ppm")" = ffff00 ] && ok "v32shot --fixed-time (as the first argument after the name)" || bad "v32shot --fixed-time ($(px "$W/sg400.ppm"))"
+    r=$("$ORACLE/v32shot" "$V32BIOS" "$W/ex/hello_text.v32" "$W/sh_none.script" "$W/sh" 100 3000 3001 2>&1 >/dev/null); st=$?
+    [ -s "$W/sh3000.ppm" ] && [ -s "$W/sh3001.ppm" ] && cmp -s "$W/sh3000.ppm" "$W/sh3001.ppm" && ok "v32shot: frames after a CPU halt are written from the frozen screen" || bad "v32shot: frames after the halt not written"
+    case "$r" in *"the CPU halted at frame"*"later frame(s) asked for were written from the frozen screen"*) [ $st = 0 ] && ok "v32shot: stderr says which frames came from the frozen screen, exit 0" || bad "v32shot: exit $st";; *) bad "v32shot: no halt note on stderr: '$r'";; esac
     r=$("$ORACLE/v32peek" "$V32BIOS" "$W/ex/hello_text.v32" "$W/pp.script" 20 0 2 2>&1 | head -1); case "$r" in "frames=21 "*) ok "v32peek wrapper: CPU state after 21 frames";; *) bad "v32peek: $r";; esac
     if [ $HAVE_STOCK = 1 ]; then
         sh "$T/v32mkcart.sh" --stock -o "$W/pst" "$EX/load_pattern.c" >/dev/null 2>&1 || exit 2

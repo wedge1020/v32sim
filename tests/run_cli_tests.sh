@@ -89,6 +89,21 @@ out=$(timeout 60 "$SIM" --batch -r --fast -B "$W/bios.v32" --screenshot-at=0-1 -
 hasnt "all reached: no warning" "$out" "WARNING"
 out=$(timeout 60 "$SIM" --batch -r --fast -B "$W/bios.v32" --screenshot-at=0 --screenshot-file="$W/u%d.png" - 2>&1 </dev/null)
 
+echo "== --max-frames waits for --screenshot-at; exit status 0 when every shot was taken (-x)"
+rm -f "$W"/m*.png
+out=$(timeout 60 "$SIM" --batch -r -q -x --fast -B "$W/bios.v32" --max-frames=1 --screenshot-at=0 --screenshot-file="$W/m%d.png" "$W/h.v32" 2>&1 </dev/null); st=$?
+check "max-frames=1 before the shot: shot written" "$(ls "$W" | grep -c '^m0\.png$')" "1"
+check "-x, all shots taken: status 0"              "$st" "0"
+hasnt "no warning"                                 "$out" "WARNING"
+timeout 60 "$SIM" --batch -r -q -x --fast -B "$W/bios.v32" --max-frames=1 "$W/h.v32" >/dev/null 2>&1 </dev/null
+check "-x, frame limit, no shots asked: status 2"  "$?" "2"
+out=$(timeout 60 "$SIM" --batch -r -q -x --fast -B "$W/bios.v32" --max-frames=1 --screenshot-at=0-1 --screenshot-file="$W/n%d.png" "$W/h.v32" 2>&1 </dev/null); st=$?
+check "limit waits for the last shot of a range"   "$(ls "$W" | grep -c '^n[01]\.png$')" "2"
+check "range, all taken: status 0"                 "$st" "0"
+out=$(timeout 60 "$SIM" --batch -r -q -x --fast -B "$W/bios.v32" --max-frames=1 --screenshot-at=0,5 --screenshot-file="$W/o%d.png" "$W/h.v32" 2>&1 </dev/null); st=$?
+has   "HLT before frame 5: warning"                "$out" "[WARNING] --screenshot-at: 1 of 2 screenshots taken"
+has   "--help documents the shot/limit rule"       "$("$SIM" --help)" "(or the frame limit with every --screenshot-at shot taken)"
+
 echo "== --expect-reach, --heap (no toolchain: the tiny cartridge, labels add/face/main at 0x20000000-2)"
 out=$(sim -r --fast --expect-reach main </dev/null); st=$?
 check "--expect-reach: label reached, exit 0"  "$st" "0"

@@ -114,7 +114,7 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | Option | Meaning |
 |---|---|
 | `-r, --run` | Do not start in single-step mode: run until a breakpoint, watchpoint, HLT or the frame limit. |
-| `--max-frames=N` | Stop after N frames, counted from power-on (StandardBios's logo, about 250 frames, included; StubBios has none; exit status 2 with `-x`). |
+| `--max-frames=N` | Stop after N frames, counted from power-on (StandardBios's logo, about 250 frames, included; StubBios has none; exit status 2 with `-x`). With `--screenshot-at` the run goes on past N until the last requested screenshot is written (exit status 0 then). |
 | `--fast` | Do not throttle to real time. |
 | `--frame-us=N` | Wall-clock microseconds per frame. Default 16666; 0 = `--fast`. |
 | `--turbo[=report]` | `--fast`, plus spin-loop fast-forwarding and dropping a full GPU pixel queue instead of painting it (screenshots may be incomplete). `=report` prints what was skipped to stderr at exit. README "Speed and Turbo Mode". Off while anything watches single instructions. |
@@ -168,7 +168,7 @@ Output files (screenshots, dumps, saved state, statistics, profiles, traces and 
 
 | Option | Meaning |
 |---|---|
-| `--screenshot-at=FRAMES` | Write the screen (PNG) after these cartridge frames: `N`, `A-B`, `A-B/STEP`, comma separated. Frame 0 is the first frame that ends with the program counter in the cartridge, that is after the BIOS has handed over (StandardBios's logo takes about 250 frames, which `--max-frames` also counts; the bundled StubBios hands over at frame 2). Frames the run never reached are reported on stderr at exit. |
+| `--screenshot-at=FRAMES` | Write the screen (PNG) after these cartridge frames: `N`, `A-B`, `A-B/STEP`, comma separated. Frame 0 is the first frame that ends with the program counter in the cartridge, that is after the BIOS has handed over (StandardBios's logo takes about 250 frames; `--max-frames` counts from power-on, but the run does not stop before the last requested frame is written, so `--max-frames=400 --screenshot-at=300` works). Frames the run never reached (the cartridge never started, HLT or a CPU error first) are reported on stderr at exit. |
 | `--screenshot-file=PAT` | File name for those; `%d` = the frame (printf-style, e.g. `%05d`). Default `v32sim-shot-%05d.png`. |
 | `--screengrid[=SPEC]` | Grid over screenshots: `DX[xDY]`, `color=C`, `alpha=N`, `labels`/`nolabels`, comma separated. Default 40x40. |
 | `--highlight=T:R[:COLOR]` | Outline texture T region R (`bios:R` for the BIOS texture); comma separated. |
@@ -244,9 +244,9 @@ Written:
 
 | Status | Meaning |
 |---|---|
-| 0 | Normal end: the program executed HLT (unless `--halt-status`), or `quit`, or end of input. |
+| 0 | Normal end: the program executed HLT (unless `--halt-status`), or `quit`, or end of input, or (with `-x`) the frame limit after every `--screenshot-at` shot was written. |
 | 1 | A check failed: `expect` failed, `until` timed out, or `--expect-reach` did not reach its label (`EXPECT MISSED`; it outranks 2 and 3). Startup problems that exit 1: a bad option or option value (`-L` with an unknown mode too), a `-C` file that cannot be opened, `--tty` without a terminal, a bad `--v32dev-host`. |
-| 2 | Frame limit reached (`-x` only). Also the status when `/dev/null` cannot be opened at startup. |
+| 2 | Frame limit reached (`-x` only; not when `--screenshot-at` was given and every requested screenshot was written: that is a normal end, status 0). Also the status when `/dev/null` cannot be opened at startup. |
 | 3 | System error (`-x` only; the run stops instead of entering the BIOS error handler). |
 | 4 | `--batch` could not parse a command (or a `dev` command failed). |
 | 5 | `--dump` could not print what was asked (bad spec, unknown symbol, unreadable memory), when nothing else set a status. |

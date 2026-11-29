@@ -286,7 +286,7 @@ Mandatory arguments to long options are mandatory for short options too.
      --input2=SCRIPT       the same for gamepad 2 (port 1; V32TRACE input2=, @FILE reads its V32_INPUT2= line)
      --screenshot-at=FRAMES  write the screen after these cartridge frames (N, A-B, A-B/STEP, comma
                            separated); frame 0 is the first one the cartridge runs, after the BIOS hands over
-                           (StandardBios's logo takes ~250 frames, and --max-frames counts them too)
+                           (--max-frames counts from power-on, but the run goes on until the last one)
      --screenshot-file=PAT   file name for those; %d = the frame (default v32sim-shot-%05d.png)
      --screengrid[=SPEC]     grid over screenshots: DX[xDY],color=C,alpha=N,labels|nolabels (default 40x40)
      --highlight=T:R[:COLOR] outline texture T region R (or bios:R) in screenshots; comma separated
@@ -315,7 +315,7 @@ Mandatory arguments to long options are mandatory for short options too.
                            instruction line, display list or register summary; stdout holds only what
                            print, console, ... print; acknowledgements and stop reasons go to stderr;
                            a failed expect or timed-out until ends the run with status 1
- -x, --exit-status         exit status tells how the program ended: 0 HLT, 2 frame limit,
+ -x, --exit-status         exit status tells how the program ended: 0 HLT (or the frame limit with every --screenshot-at shot taken), 2 frame limit,
                            3 system error (stops instead of entering the BIOS handler)
                            (always: 1 a check failed (expect, until, --expect-reach) or a bad option, 4 --batch could not parse a command, 5 --dump failed,
                            N 'quit N'; at startup 11 a file cannot be opened, 12 not read, 21 not a V32 file)
@@ -339,8 +339,10 @@ otherwise it is a hex OFFSET, with or without `0x`; a value that is none of thes
 another value is an error (message on stderr, exit status 1). `-S` starts at the BIOS code start, which is the default (`-E` starts elsewhere).
 `--screenshot-at` counts cartridge frames: frame 0 is the first frame that ends with the program counter in the cartridge, that is
 after the BIOS has handed over (StandardBios's logo takes about 250 frames; the bundled StubBios hands over at frame 2); `--max-frames` counts every frame from power-on, logo
-included, so give it enough frames (`--max-frames=400` for cartridge frame 120). Frames the run never reached are reported on
-stderr at the end (`[WARNING] --screenshot-at: ...`).
+included, but it never ends the run before the last requested screenshot is written (once the cartridge runs, the limit waits for it; so
+`--max-frames=400 --screenshot-at=300` writes the shot, then stops). If the cartridge never starts, or the run ends otherwise (HLT, CPU error)
+before a requested frame, the frames not reached are reported on stderr at the end (`[WARNING] --screenshot-at: ...`). With `-x`, a run that ends at the frame limit
+having written every requested screenshot exits 0, not 2.
 
 `v32sim --version` prints `v32sim ` and the version (`YYYYMMDD`, `-dev` on a development build). The version is the
 `VERSION` define in `inc/version.h`; it is shown in the banner, the usage text,
@@ -883,9 +885,9 @@ v32term's default key source will not see your keys.
 ## Running Unattended
 
   * `--fast` / `--frame-us=N`: do not sleep to hold 60 frames per second (or
-    wait N microseconds per frame). `--max-frames=N` stops after N frames, counted from power-on (StandardBios's logo, about 250 frames, included; StubBios has none).
+    wait N microseconds per frame). `--max-frames=N` stops after N frames, counted from power-on (StandardBios's logo, about 250 frames, included; StubBios has none), or later, when `--screenshot-at` still has a frame to write.
   * `-x` / `--exit-status`: the exit status tells how the run ended: 0 the
-    program halted, 2 the frame limit was reached, 3 a system error (the run
+    program halted (or the frame limit was reached with every `--screenshot-at` shot taken), 2 the frame limit was reached, 3 a system error (the run
     stops there instead of entering the BIOS error handler).
   * `-C FILE` commands are read by the prompt (after the first instruction is
     fetched), so `step`, `next` and `continue` act; with `-r` they run once at start.

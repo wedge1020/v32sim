@@ -117,7 +117,7 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 | Option | Signification |
 |---|---|
 | `-r, --run` | Ne démarre pas en mode pas à pas : exécute jusqu'à un point d'arrêt, un point de surveillance, HLT ou la limite d'images. |
-| `--max-frames=N` | S'arrête après N images, comptées depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas ; code de sortie 2 avec `-x`). |
+| `--max-frames=N` | S'arrête après N images, comptées depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas ; code de sortie 2 avec `-x`). Avec `--screenshot-at` l'exécution continue au-delà de N jusqu'à l'écriture de la dernière capture demandée (code 0 alors). |
 | `--fast` | Ne bride pas à la vitesse du temps réel. |
 | `--frame-us=N` | Microsecondes d'horloge murale par image. Par défaut 16666 ; 0 = `--fast`. |
 | `--turbo[=report]` | `--fast`, plus l'avance rapide des boucles d'attente active et l'abandon d'une file de pixels GPU pleine au lieu de la peindre (les captures d'écran peuvent être incomplètes). `=report` affiche sur stderr à la sortie ce qui a été sauté. README « Vitesse et Mode Turbo ». Désactivé dès que quelque chose surveille les instructions une à une. |
@@ -171,7 +171,7 @@ Les fichiers de sortie (captures d'écran, vidages, états sauvegardés, statist
 
 | Option | Signification |
 |---|---|
-| `--screenshot-at=FRAMES` | Écrit l'écran (PNG) après ces images de cartouche : `N`, `A-B`, `A-B/PAS`, séparés par des virgules. L'image 0 est la première image qui se termine avec le compteur de programme dans la cartouche, c'est-à-dire une fois que le BIOS a passé la main (le logo de StandardBios dure environ 250 images, que `--max-frames` compte aussi ; le StubBios fourni passe la main à l'image 2). Les images que l'exécution n'a jamais atteintes sont signalées sur stderr à la sortie. |
+| `--screenshot-at=FRAMES` | Écrit l'écran (PNG) après ces images de cartouche : `N`, `A-B`, `A-B/PAS`, séparés par des virgules. L'image 0 est la première image qui se termine avec le compteur de programme dans la cartouche, c'est-à-dire une fois que le BIOS a passé la main (le logo de StandardBios dure environ 250 images ; `--max-frames` compte depuis la mise sous tension, mais l'exécution ne s'arrête pas avant l'écriture de la dernière image demandée, donc `--max-frames=400 --screenshot-at=300` fonctionne ; le StubBios fourni passe la main à l'image 2). Les images que l'exécution n'a jamais atteintes (la cartouche n'a pas démarré, HLT ou erreur CPU avant) sont signalées sur stderr à la sortie. |
 | `--screenshot-file=PAT` | Nom de fichier de celles-ci ; `%d` = l'image (style printf, par ex. `%05d`). Par défaut `v32sim-shot-%05d.png`. |
 | `--screengrid[=SPEC]` | Grille sur les captures d'écran : `DX[xDY]`, `color=C`, `alpha=N`, `labels`/`nolabels`, séparés par des virgules. Par défaut 40x40. |
 | `--highlight=T:R[:COLOR]` | Entoure la région R de la texture T (`bios:R` pour la texture du BIOS) ; séparés par des virgules. |
@@ -247,9 +247,9 @@ Lus :
 
 | Code | Signification |
 |---|---|
-| 0 | Fin normale : le programme a exécuté HLT (sauf avec `--halt-status`), ou `quit`, ou fin de l'entrée. |
+| 0 | Fin normale : le programme a exécuté HLT (sauf avec `--halt-status`), ou `quit`, ou fin de l'entrée, ou (avec `-x`) la limite d'images après l'écriture de toutes les captures de `--screenshot-at`. |
 | 1 | Une vérification a échoué : `expect` a échoué, `until` a expiré ou `--expect-reach` n'a pas atteint son étiquette (`EXPECT MISSED` ; l'emporte sur 2 et 3). Problèmes de démarrage qui sortent avec 1 : une mauvaise option ou valeur d'option (`-L` avec un mode inconnu aussi), un fichier `-C` qui ne peut pas être ouvert, `--tty` sans terminal, un `--v32dev-host` erroné. |
-| 2 | Limite d'images atteinte (`-x` seulement). C'est aussi le code quand `/dev/null` ne peut pas être ouvert au démarrage. |
+| 2 | Limite d'images atteinte (`-x` seulement ; pas quand `--screenshot-at` était donné et que toutes les captures demandées ont été écrites : fin normale, code 0). C'est aussi le code quand `/dev/null` ne peut pas être ouvert au démarrage. |
 | 3 | Erreur système (`-x` seulement ; l'exécution s'arrête au lieu d'entrer dans le gestionnaire d'erreurs du BIOS). |
 | 4 | `--batch` n'a pas pu analyser une commande (ou une commande `dev` a échoué). |
 | 5 | `--dump` n'a pas pu afficher ce qui était demandé (spécification invalide, symbole inconnu, mémoire illisible), quand rien d'autre n'avait fixé de code. |

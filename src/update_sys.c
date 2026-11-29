@@ -154,7 +154,7 @@ void update_frame(void) {
         v32trace_frame ();
     }
     frames_run = frames_run + 1;
-    if ((max_frames != 0) && (frames_run >= max_frames))
+    if ((max_frames != 0) && (frames_run >= max_frames) && (shots_pending () == FALSE))
     {
         frame_limit  = TRUE;
         haltflag     = TRUE;

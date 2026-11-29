@@ -308,7 +308,7 @@ Mandatory arguments to long options are mandatory for short options too.
      --input2=SCRIPT       the same for gamepad 2 (port 1; V32TRACE input2=, @FILE reads its V32_INPUT2= line)
      --screenshot-at=FRAMES  write the screen after these cartridge frames (N, A-B, A-B/STEP, comma
                            separated); frame 0 is the first one the cartridge runs, after the BIOS hands over
-                           (StandardBios's logo takes ~250 frames, and --max-frames counts them too)
+                           (--max-frames counts from power-on, but the run goes on until the last one)
      --screenshot-file=PAT   file name for those; %d = the frame (default v32sim-shot-%05d.png)
      --screengrid[=SPEC]     grid over screenshots: DX[xDY],color=C,alpha=N,labels|nolabels (default 40x40)
      --highlight=T:R[:COLOR] outline texture T region R (or bios:R) in screenshots; comma separated
@@ -337,7 +337,7 @@ Mandatory arguments to long options are mandatory for short options too.
                            instruction line, display list or register summary; stdout holds only what
                            print, console, ... print; acknowledgements and stop reasons go to stderr;
                            a failed expect or timed-out until ends the run with status 1
- -x, --exit-status         exit status tells how the program ended: 0 HLT, 2 frame limit,
+ -x, --exit-status         exit status tells how the program ended: 0 HLT (or the frame limit with every --screenshot-at shot taken), 2 frame limit,
                            3 system error (stops instead of entering the BIOS handler)
                            (always: 1 a check failed (expect, until, --expect-reach) or a bad option, 4 --batch could not parse a command, 5 --dump failed,
                            N 'quit N'; at startup 11 a file cannot be opened, 12 not read, 21 not a V32 file)
@@ -362,8 +362,10 @@ stderr. `-L MODE` doit être `C`, `lua` ou `src` ; toute autre valeur est une er
 début du code du BIOS, ce qui est le comportement par défaut (`-E` démarre ailleurs).
 `--screenshot-at` compte les images de la cartouche : l'image 0 est la première image qui se termine avec le compteur de programme dans la
 cartouche, c'est-à-dire une fois que le BIOS a passé la main (le logo de StandardBios dure environ 250 images ; le StubBios fourni passe la main à l'image 2) ; `--max-frames` compte toutes
-les images depuis la mise sous tension, logo compris, donnez-lui donc assez d'images (`--max-frames=400` pour l'image 120 de la cartouche).
-Les images que l'exécution n'a jamais atteintes sont signalées sur stderr à la fin (`[WARNING] --screenshot-at: ...`).
+les images depuis la mise sous tension, logo compris, mais il ne termine jamais l'exécution avant l'écriture de la dernière capture demandée (une fois la cartouche lancée, la limite l'attend ;
+ainsi `--max-frames=400 --screenshot-at=300` écrit la capture puis s'arrête). Si la cartouche ne démarre jamais, ou si l'exécution se termine autrement (HLT, erreur CPU)
+avant une image demandée, les images non atteintes sont signalées sur stderr à la fin (`[WARNING] --screenshot-at: ...`). Avec `-x`, une exécution qui s'arrête à la limite d'images
+après avoir écrit toutes les captures demandées sort avec 0, pas 2.
 
 `v32sim --version` affiche `v32sim ` et la version (`YYYYMMDD`, `-dev` sur une compilation de développement). La version est la
 définition `VERSION` de `inc/version.h` ; elle apparaît dans la bannière, le texte d'utilisation,
