@@ -14,7 +14,7 @@ void  usage (int8_t *program)
     fprintf (stdout, " -c, --colors              enable colorized output\n");
     fprintf (stdout, " -d, --deref-addr          output address of dereference\n");
     fprintf (stdout, " -D, --debug               enable simulator debug output (development)\n");
-    fprintf (stdout, " -e, --errorcheck          enable runtime error checking\n");
+    fprintf (stdout, " -e, --errorcheck          stop before an instruction that would raise a CPU error\n");
     fprintf (stdout, "     --bios-asm-debug=FILE load BIOS asm labels from FILE\n");
     fprintf (stdout, "     --bios-c-debug=FILE   load BIOS C labels from FILE\n");
     fprintf (stdout, "     --cart-asm-debug=FILE load CART asm labels from FILE\n");
@@ -306,11 +306,13 @@ void  help  (uint8_t  item)
             fprintf (stdout, "    picks the address to patch (default: the current IP), IR:\n");
             fprintf (stdout, "    overwrites the instruction word there, and IV: overwrites\n");
             fprintf (stdout, "    the immediate word that follows it (if the new instruction\n");
-            fprintf (stdout, "    takes one). Items are applied left to right.\n\n");
+            fprintf (stdout, "    takes one; without IR:, always). Items are applied left to\n");
+            fprintf (stdout, "    right. IP: is the address of the instruction word, not of\n");
+            fprintf (stdout, "    its immediate.\n\n");
             fprintf (stdout, "NOTE:\n");
-            fprintf (stdout, "    The patch is written to memory and stays there. It does not\n");
-            fprintf (stdout, "    alter the instruction already fetched for this step, so it\n");
-            fprintf (stdout, "    takes effect the next time execution reaches that address.\n\n");
+            fprintf (stdout, "    The patch is written to memory and stays there (until the\n");
+            fprintf (stdout, "    cartridge is loaded again). A patch at the current IP is\n");
+            fprintf (stdout, "    fetched again, so the next step runs the new instruction.\n\n");
             break;
 
         case INPUT_BREAK:
@@ -431,8 +433,7 @@ void  help  (uint8_t  item)
             fprintf (stdout, "    (setting IP is a jump: execution continues from the new IP).\n");
             fprintf (stdout, "    With no arguments, the current settings are listed. The IOPort\n");
             fprintf (stdout, "    may also be given by its symbolic name (GPU_ClearColor=...).\n");
-            fprintf (stdout, "    or enabling desired conditions. It is also used for setting\n");
-            fprintf (stdout, "    simulator configurations during runtime.\n\n");
+            fprintf (stdout, "    It is also used for changing simulator settings at runtime.\n\n");
             fprintf (stdout, "SETTINGS:\n");
             fprintf (stdout, "    color    true/false    set color output\n");
             fprintf (stdout, "    deref    true/false    set deref addr\n");

@@ -186,7 +186,8 @@ act; with
 they run once at start.
 .TP
 .BR \-e ", " \-\-errorcheck
-Runtime error checking.
+Runtime error checking: stop before an instruction that would raise a CPU
+error (\fB[errorchk]\fR on stderr); the next \fBstep\fR or \fBcontinue\fR executes it.
 .TP
 .BR \-p ", " \-\-profile
 Instruction profiling; the

@@ -106,7 +106,7 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | `-b, --break=OFFSET\|LABEL\|FILE:LINE` | Set a breakpoint (repeatable), as the `break` command does once the debug files are loaded. A name that is a known label (or function) is that label even when it is also a hex number (`add`, `face`, `dead`; write `0xdead` for the address); otherwise the value is a hex OFFSET, with or without `0x`. `FILE:LINE` needs line information. A value that is none of these is reported on stderr. |
 | `-w, --watch-for=OPCODE` | Run (`-r`) until this 32-bit instruction word is executed. |
 | `-C, --command-file=FILE` | Run the debugger commands in FILE. They are read by the prompt after the first instruction is fetched (so `step`, `next`, `continue` act); with `-r` they run once at start. |
-| `-e, --errorcheck` | Runtime error checking. |
+| `-e, --errorcheck` | Runtime error checking: stop before an instruction that would raise a CPU error (`[errorchk]` on stderr, the instruction marked `[!]ERROR[!]`); the next `step` or `continue` executes it. Also `set errorchk=true`. |
 | `-p, --profile` | Instruction profiling; `profile` shows the report. |
 
 ### Run control, speed and turbo

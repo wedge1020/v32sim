@@ -221,7 +221,7 @@ Mandatory arguments to long options are mandatory for short options too.
  -c, --colors              enable colorized output
  -d, --deref-addr          output address of dereference
  -D, --debug               enable simulator debug output (development)
- -e, --errorcheck          enable runtime error checking
+ -e, --errorcheck          stop before an instruction that would raise a CPU error
      --bios-asm-debug=FILE load BIOS asm labels from FILE
      --bios-c-debug=FILE   load BIOS C labels from FILE
      --cart-asm-debug=FILE load CART asm labels from FILE

@@ -505,6 +505,11 @@ static void  exec_break (cmd_t *c)
     {
         DPRINTF(debug, "[break] adding the offset 0x%.8X\n", c -> num);
         add_break (c -> num, temp);
+        srcdebug_describe (c -> num, where, sizeof (where), TRUE);   // say where it is, as FILE:LINE does
+        if (where[0] != '\0')
+        {
+            status_printf ("[%s] 0x%.8X (%s)\n", temp ? "tbreak" : "break", c -> num, where);
+        }
     }
     else if (c -> name != NULL)
     {

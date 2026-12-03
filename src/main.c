@@ -751,6 +751,33 @@ int32_t   main (int32_t  argc, char **argv)
 
         ////////////////////////////////////////////////////////////////////////////////
         //
+        // Error checking (-e, set errorchk=true) while running: stop BEFORE an instruction
+        // that would raise a hardware error. The -v trace below has always done this; without
+        // the trace the check was never made, so a 'continue' ran straight into the error
+        // (fixed in 20261203-dev). The prompt then shows the instruction with its [!]ERROR[!]
+        // mark; the next step or continue executes it.
+        //
+        if ((errorcheck               == TRUE) &&
+            (runflag                  == TRUE) &&
+            (verbose                  != stderr))
+        {
+            if (fetch_fault           != 0)
+            {
+                runflag                = FALSE;
+            }
+            else if (decode (REG(IR), REG(IV), FREG(IV), decodeflags | FLAG_ERROR) == FALSE)
+            {
+                runflag                = FALSE;
+            }
+            sys_error                  = ERROR_NONE;     // the check only looked; nothing failed yet
+            if (runflag               == FALSE)
+            {
+                status_printf ("[errorchk] the next instruction would raise a CPU error\n");
+            }
+        }
+
+        ////////////////////////////////////////////////////////////////////////////////
+        //
         // If verbosity is enabled and we are in continuation mode
         //
         if ((verbose                  == stderr) &&
@@ -1024,6 +1051,18 @@ int32_t   main (int32_t  argc, char **argv)
                     runflag            = FALSE;
                 }
             }
+        }
+        else
+        {
+            ////////////////////////////////////////////////////////////////////////////
+            //
+            // 'ignore': the instruction does not run, so it cannot raise an error.
+            // The error check (-e) at the prompt decodes it to mark it, which leaves
+            // sys_error set; before 20261203-dev that sent an ignored instruction to
+            // the error handler anyway.
+            //
+            sys_error                  = ERROR_NONE;
+            sys_error_ip_set           = FALSE;
         }
 
         ////////////////////////////////////////////////////////////////////////////////

@@ -179,6 +179,22 @@ out=$(printf 'break loop\ncontinue\nnext\nprint IP\ncontinue\nprint IP\ncontinue
 check "next, then continue twice: only the breakpoint stops" "$(echo "$out" | grep '^IP' | tr '\n' ' ')" "IP: 0x20000002 IP: 0x20000000 IP: 0x20000000 "
 out=$(printf 'break loop\nbreak sub\ncontinue\nnext\nprint IP\nunbreak 1\ncontinue\nprint IP\ncontinue\nprint IP\nquit\n' | nsim)
 check "next cut short by a breakpoint inside the call is forgotten" "$(echo "$out" | grep '^IP' | tr '\n' ' ')" "IP: 0x20000005 IP: 0x20000000 IP: 0x20000000 "
+out=$(printf 'break 0x20000005\nquit\n' | nsim)
+has "break 0xADDR says which line it is (20261203-dev)" "$out" "[break] 0x20000005 (nx.asm:4 in sub)"
+
+echo "== -e stops before a failing instruction also without the -v trace (20261203-dev)"
+# MOV R1, 0 (2 words); IDIV R2, R1 (division by zero); HLT
+python3 -I -c 'import struct,sys
+w=[0x4E200000,0x00000000,0xA4420000,0x00000000]
+open(sys.argv[1],"wb").write(b"V32-VBIN"+struct.pack("<I",len(w))+b"".join(struct.pack("<I",x) for x in w))' "$W/dz.vbin" \
+  && python3 -I "$HERE/mkcart.py" "$W/dz.vbin" "$W/dz.v32" || exit 2
+out=$(printf 'continue\nprint IP\nstep\nprint IP\nquit\n' | timeout 60 "$SIM" --batch -e -B "$W/bios.v32" "$W/dz.v32" 2>&1)
+has   "-e: a continue stops with a message"           "$out" "[errorchk] the next instruction would raise a CPU error"
+check "-e: stopped before the IDIV, then the step fails" "$(echo "$out" | grep '^IP' | tr '\n' ' ')" "IP: 0x20000002 IP: 0x10000000 "
+# 'ignore' at that stop skips the IDIV: no error (with -x, exit 3 before 20261203-dev).
+# Not --batch: the bug came from the prompt's error mark, which batch mode does not draw.
+printf 'continue\nignore\nquit\n' | timeout 60 "$SIM" -e -x -B "$W/bios.v32" "$W/dz.v32" >/dev/null 2>&1
+check "-e: ignore skips the failing instruction (no CPU error)" "$?" "0"
 
 echo "== startup exit statuses"
 echo hello > "$W/junk.v32"
