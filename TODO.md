@@ -206,10 +206,9 @@ Status as of version `20261203-dev`.
     program with globals and nested tables, built with v32cc / v32c++ / v32lua / v32as `-g`). Done, nothing to do: struct members
     (`type=struct:TAG:WORDS{x:int@0;...}` is written by v32cc and v32c++, and `locals` shows `p = {x = 3, y = 5}`), globals' `type=`
     (`;@var g loc=global_g type=int`, in `.vbin.vars` as `@0xADDR`; `locals` lists them first, `(int, @0x00000001)`), Lua globals
-    (`loc=@ADDR type=lua global`) and closure upvalues (`loc=BP+N type=lua boxed upvalue`, listed inside the closure). Still open:
-    `print p.x` / `x p.y` (a member is not a symbol: `unknown symbol 'p.x'`; `x p` shows the words), a struct member that is itself an aggregate
-    (raw words), nested Lua tables (their address only), `print NAME` ignores `type=` (one word in hex), and `display NAME` keeps the address
-    the name had in the frame it was typed in (verified: `display f` in `scale` still shows `scale`'s slot after `up` and `finish`).
+    (`loc=@ADDR type=lua global`) and closure upvalues (`loc=BP+N type=lua boxed upvalue`, listed inside the closure). Still open (members `p.x` / `p.pos.y` work since 20261203-dev; `p->x` does not: the pointee type is not in the debug files): a struct member that is itself an aggregate
+    (raw words), nested Lua tables (their address only), `print NAME` ignores `type=` (one word in hex).
+    (`display NAME` follows the selected frame since 20261203-dev.)
   * **Symbols** - data symbols (`print counter`, `--dump=1@counter`, `x buf`) are only variables with a numeric address (v32cc and v32lua
     globals, `.asm.sym` / `.vbin.sym`). Function-local variables are not symbols: they live in the `locals` table (`NAME.vbin.vars`),
     which `print`/`x`/`display`/`watch`/`expect` search first in the selected frame; struct members are named inside a variable's

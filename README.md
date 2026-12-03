@@ -1234,9 +1234,9 @@ them. From the prompt, ports can be manipulated via `set` and inspected via
   members are not symbols (locals have their own table, `locals`; a member is named only inside its variable's `type=`), and a `.asm.sym`
   entry without a size counts as one word
 - Lua and C display modes (`-L`) are experimental. Locals (`locals`, V32DBG section 4) show scalars, arrays, structs by member name,
-  globals with their `type=`, Lua values, Lua globals and closure upvalues; a struct member cannot be named in an expression (`print p.x`;
-  `x p` shows the words), a member that is itself an aggregate is shown as raw words, nested Lua tables show only their address, and
-  `display NAME` keeps the address the name had instead of following the frame
+  globals with their `type=`, Lua values, Lua globals and closure upvalues; a struct member is named as `p.x` or `p.pos.y` (not `p->x`: the pointee type is not in the debug files),
+  a member that is itself an aggregate is shown as raw words, nested Lua tables show only their address, and
+  `print NAME` shows one word in hex whatever the `type=` says (`display NAME` follows the selected frame)
 - `--heap` knows the heap of `v32lua` cartridges only (it needs `HEAP_START` from the cartridge's `.asm` or a symbol file; the BIOS frames are not shown), and `--expect-reach` takes code labels, not addresses or `FILE:LINE`
 - The debug-file reader is hand-written (it could move onto flex)
 - The default start is the BIOS (`0x10000004`), not the cartridge

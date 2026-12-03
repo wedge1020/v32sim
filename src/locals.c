@@ -649,7 +649,7 @@ void  locals_show (const char *only)
 // locals_lookup(): a local of the selected frame that lives in memory -> its address and
 // size in words. Used by the command parser before the globals (sym_lookup)
 //
-int  locals_lookup (const char *name, uint32_t *addr, uint32_t *words)
+static int  lookup_one (const char *name, uint32_t *addr, uint32_t *words, const char **type)
 {
     uint32_t  pc     = 0;
     uint32_t  bp     = 0;
@@ -680,7 +680,84 @@ int  locals_lookup (const char *name, uint32_t *addr, uint32_t *words)
         {
             *words  = type_words (vars[i].type);
         }
+        if (type != NULL)
+        {
+            *type  = vars[i].type;
+        }
         return (TRUE);
     }
     return (FALSE);
+}
+
+// member_find(): the member NAME of a struct / union type struct:TAG:WORDS{x:int@0;...} -> its offset and its type.
+static int  member_find (const char *type, const char *name, size_t nlen, uint32_t *off, char *mtype, size_t msize)
+{
+    const char  *p      = (type != NULL) ? strchr (type, '{') : NULL;
+    int          depth  = 0;
+    const char  *seg    = NULL;
+    const char  *q      = NULL;
+
+    if (p == NULL)  return (FALSE);
+    seg  = p + 1;
+    for (q = seg; ; q = q + 1)
+    {
+        if (*q == '{')                   { depth = depth + 1;  continue; }
+        if ((*q == '}') && (depth > 0))  { depth = depth - 1;  continue; }
+        if (((*q == ';') || (*q == '}') || (*q == '\0')) && (depth == 0))
+        {
+            const char  *colon  = memchr (seg, ':', (size_t) (q - seg));
+            const char  *at     = NULL;
+            const char  *t      = NULL;
+
+            for (t = seg; t < q; t = t + 1)  if (*t == '@')  at = t;
+            if ((colon != NULL) && (at != NULL) && (at > colon) && ((size_t) (colon - seg) == nlen) && (strncmp (seg, name, nlen) == 0))
+            {
+                snprintf (mtype, msize, "%.*s", (int) (at - colon - 1), colon + 1);
+                *off  = (uint32_t) strtoul (at + 1, NULL, 0);
+                return (TRUE);
+            }
+            seg = q + 1;
+            if ((*q == '}') || (*q == '\0'))  break;
+        }
+    }
+    return (FALSE);
+}
+
+// locals_lookup(): a local (or C global with debug info) of the selected frame that lives in memory -> its address and size in
+// words. The name may also be a member path of a struct variable: p.x, p.pos.y (a "." that is part of a real name, like the
+// static local "count.1", is tried first). `->` and array indexes are not followed: the type of what a pointer points to is not
+// in the debug files.
+int  locals_lookup (const char *name, uint32_t *addr, uint32_t *words)
+{
+    const char  *type   = NULL;
+    const char  *dot    = NULL;
+    char         base[128];
+    char         cur[256];
+    uint32_t     a      = 0;
+    uint32_t     w      = 0;
+    const char  *rest   = NULL;
+
+    if (name == NULL)  return (FALSE);
+    if (lookup_one (name, addr, words, NULL))  return (TRUE);
+    dot = strchr (name, '.');
+    if ((dot == NULL) || (dot == name) || ((size_t) (dot - name) >= sizeof (base)))  return (FALSE);
+    snprintf (base, sizeof (base), "%.*s", (int) (dot - name), name);
+    if (!lookup_one (base, &a, &w, &type) || (type == NULL))  return (FALSE);
+    snprintf (cur, sizeof (cur), "%s", type);
+    for (rest = dot + 1; *rest != '\0'; )
+    {
+        const char  *next  = strchr (rest, '.');
+        size_t       len   = (next != NULL) ? (size_t) (next - rest) : strlen (rest);
+        uint32_t     off   = 0;
+        char         mtype[256];
+
+        if ((len == 0) || !member_find (cur, rest, len, &off, mtype, sizeof (mtype)))  return (FALSE);
+        a    = a + off;
+        w    = type_words (mtype);
+        snprintf (cur, sizeof (cur), "%s", mtype);
+        rest = (next != NULL) ? next + 1 : rest + len;
+    }
+    *addr = a;
+    if (words != NULL)  *words = w;
+    return (TRUE);
 }

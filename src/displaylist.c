@@ -1,5 +1,17 @@
 #include "defines.h"
 
+// A display of a local (cname = its name) is looked up again in the selected frame each time it is shown, so that it follows
+// the frame (`display f` typed in one function, then `up` or `finish`); out of scope it keeps the last address.
+static void  refollow (linked_l *node)
+{
+    uint32_t  addr  = 0;
+
+    if ((node -> cname != NULL) && locals_lookup ((const char *) node -> cname, &addr, NULL))
+    {
+        node -> data.i32 = (int32_t) addr;
+    }
+}
+
 uint32_t  displayshow (linked_l *list, uint8_t  flag)
 {
     linked_l *dtmp                 = NULL;
@@ -26,10 +38,12 @@ uint32_t  displayshow (linked_l *list, uint8_t  flag)
                 break;
 
             case LIST_MEM_DEREF:
+                refollow (dtmp);
                 output_mem (wtmp -> i32, dtmp -> FMT, TRUE,  dtmp -> label);
                 break;
 
             case LIST_MEM:
+                refollow (dtmp);
                 output_mem (wtmp -> i32, dtmp -> FMT, FALSE, dtmp -> label);
                 break;
 

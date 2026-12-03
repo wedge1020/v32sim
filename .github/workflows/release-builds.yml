@@ -94,7 +94,7 @@ jobs:
 
     defaults:
       run:
-        shell: bash
+        shell: ${{ matrix.os == 'windows' && 'msys2 {0}' || 'bash' }}
 
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -173,10 +173,6 @@ jobs:
             arch: x86_64
             os-runner: windows-latest
             optional: true
-
-    defaults:
-      run:
-        shell: ${{ matrix.os == 'windows' && 'msys2 {0}' || 'bash' }}
 
     steps:
       - name: Checkout repository

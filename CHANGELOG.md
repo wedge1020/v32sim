@@ -2,6 +2,9 @@
 
 ## 20261203-dev
 - **Docs: `tools/oracle/orun.cpp` header** now says `--no-memcard` matters in bare mode only (the stand-in card is present there by default); in console mode there is no card unless `--memc FILE` is given. No code change.
+- **Fix: `.github/workflows/release-builds.yml` was an invalid workflow** ("`defaults` is already defined", line 177): the `build` job had two `defaults:` blocks. They are merged into one (the shell is `msys2 {0}` on Windows, `bash` elsewhere).
+- **New: struct members in locations.** `print e.pos.y`, `x loc.pos 2`, `watch loc.hp > 20` and `display p.x` take `NAME.member[.member...]` for a variable that has a `type=struct:...{...}` in the debug files (`src/locals.c: locals_lookup`). A "." that is part of a real name (a static local `count.1`) is tried first. `->` and array indexes are not followed (the pointee type is not in the debug files): `watch drop->y` is still a syntax error.
+- **Fix: `display NAME` kept the address the name had when it was typed**, so after `up`, `down` or `finish` it still showed the first function's slot. A display of a local (or a member of one) is now looked up again in the selected frame each time the list is shown (`src/displaylist.c: refollow`, `src/command.c`); a display of a plain address is unchanged.
 - Checked again, no change needed: `--max-frames` counts from power-on while `--screenshot-at` counts cartridge frames, and the run goes on until the last requested shot (exit status 0, as fixed in 20261129-dev).
 
 ## 20261129-dev

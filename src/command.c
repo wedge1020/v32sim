@@ -727,7 +727,7 @@ static void  exec_print (cmd_t *c)
 //
 // add_display(): append a displaylist node
 //
-static void  add_display (uint8_t type, uint32_t value, uint8_t fmt, const char *label)
+static linked_l  *add_display (uint8_t type, uint32_t value, uint8_t fmt, const char *label)
 {
     linked_l  *tmp  = listnode (type, value);
 
@@ -737,6 +737,7 @@ static void  add_display (uint8_t type, uint32_t value, uint8_t fmt, const char 
     }
     tmp -> FMT = fmt;
     dpoint     = list_add (dpoint, tmp);
+    return (tmp);
 }
 
 static void  exec_display (cmd_t *c)
@@ -765,9 +766,19 @@ static void  exec_display (cmd_t *c)
             break;
 
         case OPD_MEM:
-            add_display ((o -> deref == TRUE) ? LIST_MEM_DEREF : LIST_MEM,
-                         o -> lo, c -> fmt, (c -> name != NULL) ? c -> name : o -> name);
+        {
+            linked_l  *node  = add_display ((o -> deref == TRUE) ? LIST_MEM_DEREF : LIST_MEM,
+                                            o -> lo, c -> fmt, (c -> name != NULL) ? c -> name : o -> name);
+
+            uint32_t   here  = 0;
+
+            // a local (or member of one) of the selected frame: remember the name, so the display follows the frame
+            if ((o -> name != NULL) && (node != NULL) && locals_lookup (o -> name, &here, NULL))
+            {
+                node -> cname = (int8_t *) copy_string (o -> name);
+            }
             break;
+        }
 
         case OPD_VALUE:
             fprintf (stderr, "[ERROR] display: &%s is a constant, there is nothing to watch change (use print)\n", o -> name);
