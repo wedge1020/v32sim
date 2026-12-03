@@ -167,6 +167,19 @@ out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=1=serial:echo,out="$O/blk/se
 has   "serial out= under a plain file: old message"     "$out" "[ERROR:DEVHOST] channel 1: cannot write '$O/blk/ser.bin'"
 check "serial out= under a plain file: status 1"        "$st" "1"
 
+echo "== next over a CALL stops at the return once, not at every later pass (20261203-dev)"
+# loop: CALL sub (2 words), WAIT, JMP loop (2 words); sub: RET
+python3 -I -c 'import struct,sys
+w=[0x0E000000,0x20000005,0x04000000,0x0A000000,0x20000000,0x10000000]
+open(sys.argv[1],"wb").write(b"V32-VBIN"+struct.pack("<I",len(w))+b"".join(struct.pack("<I",x) for x in w))' "$W/nx.vbin" \
+  && python3 -I "$HERE/mkcart.py" "$W/nx.vbin" "$W/nx.v32" || exit 2
+printf '0x20000000,nx.asm,1,loop\n0x20000002,nx.asm,2\n0x20000003,nx.asm,3\n0x20000005,nx.asm,4,sub\n' > "$W/nx.dbg"
+nsim() { timeout 60 "$SIM" --batch -B "$W/bios.v32" --cart-asm-debug="$W/nx.dbg" "$W/nx.v32" 2>&1; }
+out=$(printf 'break loop\ncontinue\nnext\nprint IP\ncontinue\nprint IP\ncontinue\nprint IP\nquit\n' | nsim)
+check "next, then continue twice: only the breakpoint stops" "$(echo "$out" | grep '^IP' | tr '\n' ' ')" "IP: 0x20000002 IP: 0x20000000 IP: 0x20000000 "
+out=$(printf 'break loop\nbreak sub\ncontinue\nnext\nprint IP\nunbreak 1\ncontinue\nprint IP\ncontinue\nprint IP\nquit\n' | nsim)
+check "next cut short by a breakpoint inside the call is forgotten" "$(echo "$out" | grep '^IP' | tr '\n' ' ')" "IP: 0x20000005 IP: 0x20000000 IP: 0x20000000 "
+
 echo "== startup exit statuses"
 echo hello > "$W/junk.v32"
 timeout 20 "$SIM" --batch -B "$W/nosuchfile" "$W/h.v32" >/dev/null 2>&1 </dev/null; check "missing BIOS: 11"    "$?" "11"

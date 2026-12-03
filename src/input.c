@@ -188,6 +188,18 @@ uint8_t  prompt (uint32_t  word)
         process_command (input);
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////
+    //
+    // a 'next' over a CALL that was cut short (a breakpoint inside the call, a watchpoint,
+    // Ctrl-C) must not leave its return address armed: any command that moves the CPU
+    // forgets it, and INPUT_NEXT below sets a new one
+    //
+    if ((action == INPUT_IGNORE) || (action == INPUT_CONTINUE) || (action == INPUT_STEP) ||
+        (action == INPUT_NEXT)   || (action == INPUT_SRCSTEP))
+    {
+        seek_word                       = 0xFFFFFFFF;
+    }
+
     switch (action)
     {
         case INPUT_IGNORE:

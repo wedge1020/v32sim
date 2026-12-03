@@ -717,6 +717,7 @@ int32_t   main (int32_t  argc, char **argv)
         if (rom_offset                == seek_word)
         {
             runflag                    = FALSE;
+            seek_word                  = 0xFFFFFFFF;  // a 'next' stops there once, not at every later pass
         }
 
         ////////////////////////////////////////////////////////////////////////////////
