@@ -28,6 +28,8 @@
 //    -b          per-frame cycle counts: "FC <frame> <cycles> <overrun 0/1>" (what v32lua's v32bench printed)
 //    -q          no per-frame overrun lines (the HEAP lines stay)  --memc FILE   memory card file (console mode; made if missing)
 //    --date Y,D --time S   set the clock    --cfi=x86|arm --cfi-log --spu-state --no-memcard --fixed-time --trail=N
+//    (--no-memcard matters in BARE mode only, where the stand-in card is otherwise present: the card's memory then faults, as on
+//     the console without one. In CONSOLE mode there is no card unless --memc FILE is given.)
 //                                           (the environment variables V32_CFI, V32_CFI_LOG, V32_SPU_STATE,
 //                                           V32_NO_MEMCARD, V32_FIXED_TIME and V32_TRAIL do the same)
 //    --heap      (needs -a PROG.asm) the heap of a v32lua cart, from the program's `%define`s HEAP_POINTER (RAM word; 0 if

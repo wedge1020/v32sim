@@ -1,5 +1,9 @@
 # Changelog
 
+## 20261203-dev
+- **Docs: `tools/oracle/orun.cpp` header** now says `--no-memcard` matters in bare mode only (the stand-in card is present there by default); in console mode there is no card unless `--memc FILE` is given. No code change.
+- Checked again, no change needed: `--max-frames` counts from power-on while `--screenshot-at` counts cartridge frames, and the run goes on until the last requested shot (exit status 0, as fixed in 20261129-dev).
+
 ## 20261129-dev
 - **Fix: `--max-frames` ended the run before a later `--screenshot-at` frame** (`-B BIOS --max-frames=400 --screenshot-at=300` wrote nothing: `--max-frames` counts from power-on, the shot counts cartridge frames). `--max-frames` keeps counting from power-on (it is what every recipe, `--heap` and `--frame-stats` use), but once the cartridge runs it no longer stops the run while a requested screenshot frame is still to come (`shots_pending()` in `src/shots.c`, tested in `src/update_sys.c`). If the cartridge never starts, or HLT / a CPU error ends the run first, the old `[WARNING] --screenshot-at: ...` still says which frames were missed. README (all languages), `docs/USAGE*.md`, man pages, `--help`.
 - **Fix: exit status 2 with `-x` although every requested screenshot was taken.** A run that ends at the frame limit after writing every `--screenshot-at` shot is a normal end: status 0 (`shots_complete()`, `src/main.c`). Without `--screenshot-at`, or with shots missed, the frame limit is still 2. Exit status tables updated (`--help`, README, USAGE, man, three languages).
