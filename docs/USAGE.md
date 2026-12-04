@@ -245,7 +245,7 @@ Written:
 | Status | Meaning |
 |---|---|
 | 0 | Normal end: the program executed HLT (unless `--halt-status`), or `quit`, or end of input, or (with `-x`) the frame limit after every `--screenshot-at` shot was written. |
-| 1 | A check failed: `expect` failed, `until` timed out, or `--expect-reach` did not reach its label (`EXPECT MISSED`; it outranks 2 and 3). Startup problems that exit 1: a bad option or option value (`-L` with an unknown mode too), a `-C` file that cannot be opened, `--tty` without a terminal, a bad `--v32dev-host`. |
+| 1 | A check failed: `expect` failed, `until` timed out, or `--expect-reach` did not reach its label (`EXPECT MISSED`; it outranks 2 and 3). Startup problems that exit 1: a bad option or option value (`-L` with an unknown mode too), a `-C` file that cannot be opened, `--tty` without a terminal, a bad `--v32dev-host`, an output option (`--frame-stats`, `--frame-log`, `--gpu-trace`, `--spu-trace`, `--profile-out`) whose file is a Vircon32 file (usually the cartridge, when the output file name was left out). |
 | 2 | Frame limit reached (`-x` only; not when `--screenshot-at` was given and every requested screenshot was written: that is a normal end, status 0). Also the status when `/dev/null` cannot be opened at startup. |
 | 3 | System error (`-x` only; the run stops instead of entering the BIOS error handler). |
 | 4 | `--batch` could not parse a command (or a `dev` command failed). |

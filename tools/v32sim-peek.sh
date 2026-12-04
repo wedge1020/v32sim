@@ -13,12 +13,13 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 SIM=${V32SIM:-$HERE/../bin/v32sim}; [ -x "$SIM" ] || SIM=$(command -v v32sim)
 XF=${V32SIM_FLAGS:-}          # extra v32sim options for every run, e.g. V32SIM_FLAGS=--turbo
-BIOS=${V32BIOS:-StandardBios.v32}; FRAMES=600; TEXT=0; INPUT=; CARD=
+BIOS=${V32BIOS:-}; FRAMES=600; TEXT=0; INPUT=; CARD=
 while [ $# -gt 0 ]; do
     case $1 in -B) BIOS=$2; shift 2;; -F) FRAMES=$2; shift 2;; -t) TEXT=1; shift;; -s) INPUT=$2; shift 2;; -M) CARD=$2; shift 2;; *) break;; esac
 done
 CART=${1:?usage: v32sim-peek.sh [-B BIOS] [-F FRAMES] [-t] [-s SCRIPT] CART.v32 SYMBOL [COUNT]}; SYM=${2:?symbol}; COUNT=${3:-1}
-[ -f "$BIOS" ] || BIOS=$(command -v "$BIOS") || { echo "v32sim-peek: no BIOS (-B or \$V32BIOS)" >&2; exit 2; }
+# no -B and no $V32BIOS: v32sim chooses, as it does by itself (StandardBios.v32 where it finds one, else its bundled StubBios)
+if [ -n "$BIOS" ] && [ ! -f "$BIOS" ]; then BIOS=$(command -v "$BIOS") || { echo "v32sim-peek: no BIOS '$BIOS' (-B or \$V32BIOS)" >&2; exit 2; }; fi
 MARG=
 if [ -n "$CARD" ]; then
     if [ ! -f "$CARD" ]; then mkdir -p "$(dirname "$CARD")" 2>/dev/null; { printf 'V32-MEMC'; head -c 1048576 /dev/zero; } > "$CARD"; fi
@@ -26,9 +27,9 @@ if [ -n "$CARD" ]; then
 fi
 if [ -n "$INPUT" ]; then
     CMD=$(mktemp); python3 -I "$HERE/vprof2cmd.py" "$INPUT" --frames "$FRAMES" > "$CMD" || exit 2
-    out=$("$SIM" --batch --fast $XF -x --max-frames="$FRAMES" -B "$BIOS" $MARG --dump="$COUNT@$SYM" "$CART" < "$CMD" 2>/dev/null); rm -f "$CMD"
+    out=$("$SIM" --batch --fast $XF -x --max-frames="$FRAMES" ${BIOS:+-B} ${BIOS:+"$BIOS"} $MARG --dump="$COUNT@$SYM" "$CART" < "$CMD" 2>/dev/null); rm -f "$CMD"
 else
-    out=$("$SIM" --batch -r --fast $XF -x --max-frames="$FRAMES" -B "$BIOS" $MARG --dump="$COUNT@$SYM" "$CART" < /dev/null 2>/dev/null)
+    out=$("$SIM" --batch -r --fast $XF -x --max-frames="$FRAMES" ${BIOS:+-B} ${BIOS:+"$BIOS"} $MARG --dump="$COUNT@$SYM" "$CART" < /dev/null 2>/dev/null)
 fi
 if [ $TEXT = 1 ]; then
     echo "$out" | python3 -I -c '

@@ -49,6 +49,14 @@ for m in C lua src; do
 done
 
 echo "== --help lists every long option of src/args.c"
+# an output option without its file name takes the cartridge as its output file: refused, the cartridge untouched
+cp "$W/h.v32" "$W/keep.v32"; sum0=$(cksum < "$W/keep.v32")
+for o in --frame-stats --frame-log --gpu-trace --spu-trace --profile-out; do
+    out=$(timeout 20 "$SIM" -r -q --max-frames=5 -B "$W/bios.v32" $o "$W/keep.v32" 2>&1 </dev/null); st=$?
+    check "$o CART: status 1"         "$st" "1"
+    has   "$o CART: says why"         "$out" "that is a Vircon32 file"
+done
+check "the cartridge is unchanged"    "$(cksum < "$W/keep.v32")" "$sum0"
 H=$("$SIM" --help)
 for o in $(grep -o '{ "[a-z0-9-]*"' "$HERE/../src/args.c" | tr -d '{ "'); do
     case "$H" in *"--$o"*) ok;; *) bad "--help lacks --$o";; esac

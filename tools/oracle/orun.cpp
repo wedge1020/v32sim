@@ -107,7 +107,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include "../../inc/portable.h"      // v32_fopen_out, v32_mkparents: output files get their missing folders
+#include "portable.h"            // v32_fopen_out, v32_mkparents: output files get their missing folders
 using namespace std;
 using namespace V32;
 

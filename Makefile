@@ -235,7 +235,7 @@ install: $(BIN)
 	@echo "Installing the manual page to $(USRMAN)"; mkdir -p $(USRMAN) && rm -f $(USRMAN)/$(TARGET).1 && \
 		gzip -9cn $(MANPAGE) > $(USRMAN)/$(TARGET).1.gz && chmod 644 $(USRMAN)/$(TARGET).1.gz
 	@echo "Installing the tools to $(USRLIB)/tools"; rm -rf $(USRLIB)/tools ~/share/v32sim; mkdir -p $(USRLIB) && \
-		cp -R tools $(USRLIB)/ && find $(USRLIB)/tools -type f -name '*.o' -delete
+		cp -R tools $(USRLIB)/ && find $(USRLIB)/tools -type f -name '*.o' -delete && cp inc/portable.h $(USRLIB)/tools/oracle/
 	@echo "Installing the bundled BIOS to $(USRLIB)/bios"; mkdir -p $(USRLIB)/bios && \
 		install -m 644 bios/StubBios.v32 bios/StubBios.vbin.debug $(USRLIB)/bios/
 
@@ -249,7 +249,8 @@ sysinstall: $(BIN)
 	gzip -9cn $(MANPAGE) > $(DESTDIR)$(MANDIR)/$(TARGET).1.gz
 	chmod 644 $(DESTDIR)$(MANDIR)/$(TARGET).1.gz
 	rm -rf $(DESTDIR)$(VROOT)/v32sim/tools $(DESTDIR)$(PREFIX)/share/v32sim
-	cp -R tools $(DESTDIR)$(VROOT)/v32sim/ && find $(DESTDIR)$(VROOT)/v32sim/tools -type f -name '*.o' -delete
+	cp -R tools $(DESTDIR)$(VROOT)/v32sim/ && find $(DESTDIR)$(VROOT)/v32sim/tools -type f -name '*.o' -delete && \
+		cp inc/portable.h $(DESTDIR)$(VROOT)/v32sim/tools/oracle/
 	install -d $(DESTDIR)$(VROOT)/v32sim/bios && install -m 644 bios/StubBios.v32 bios/StubBios.vbin.debug $(DESTDIR)$(VROOT)/v32sim/bios/
 	@echo "Installed $(TARGET) to $(PREFIX)/bin, its manual page ($(MANPAGE), gzipped) to $(MANDIR) and the tools to $(VROOT)/v32sim/tools"
 ifneq ($(filter es fr,$(DOC_LANG)),)
@@ -292,7 +293,8 @@ dist: $(BIN)
 	if [ -f LICENSE ]; then cp LICENSE dist/; fi
 	cp docs/USAGE*.md dist/docs/$(TARGET)/docs/
 	cp man/*.1 dist/docs/$(TARGET)/
-	cp -R tools dist/tools/$(TARGET) && rm -rf dist/tools/$(TARGET)/oracle/bin && find dist/tools -type f -name '*.o' -delete
+	cp -R tools dist/tools/$(TARGET) && rm -rf dist/tools/$(TARGET)/oracle/bin && find dist/tools -type f -name '*.o' -delete && \
+		cp inc/portable.h dist/tools/$(TARGET)/oracle/
 	cd dist && zip -qr ../$(DISTZIP) .
 	rm -rf dist
 	@echo "built $(DISTZIP)"

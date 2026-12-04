@@ -17,7 +17,7 @@
 # (tools/v32mkcart.sh leaves them there). Exit status: 0 all passed, 1 one failed, 2 usage / tool missing.
 HERE=$(cd "$(dirname "$0")" && pwd)
 SIM=${V32SIM:-$HERE/../bin/v32sim}; [ -x "$SIM" ] || SIM=$(command -v v32sim)
-BIOS=${V32BIOS:-StandardBios.v32}; FRAMES=1200; G=test_errors; CARD=0; ORACLE=0
+BIOS=${V32BIOS:-}; FRAMES=1200; G=test_errors; CARD=0; ORACLE=0
 while [ $# -gt 0 ]; do
     case $1 in
         -B) BIOS=$2; shift 2;; -F) FRAMES=$2; shift 2;; -g) G=$2; shift 2;; -M) CARD=1; shift;; --oracle) ORACLE=1; shift;;
@@ -27,7 +27,9 @@ while [ $# -gt 0 ]; do
 done
 [ $# -gt 0 ] || { echo "v32sim-selfcheck: no cartridge given" >&2; exit 2; }
 [ -x "$SIM" ] || { echo "v32sim-selfcheck: no v32sim (build it, or set V32SIM)" >&2; exit 2; }
-[ -f "$BIOS" ] || BIOS=$(command -v "$BIOS") || { echo "v32sim-selfcheck: no BIOS (-B or \$V32BIOS)" >&2; exit 2; }
+# no -B and no $V32BIOS: v32sim chooses, as it does by itself (StandardBios.v32 where it finds one, else its bundled
+# StubBios); --oracle takes the StandardBios.v32 that tools/oracle/build.sh copies beside the oracle tools
+if [ -n "$BIOS" ] && [ ! -f "$BIOS" ]; then BIOS=$(command -v "$BIOS") || { echo "v32sim-selfcheck: no BIOS '$BIOS' (-B or \$V32BIOS)" >&2; exit 2; }; fi
 fail=0; n=0
 for cart in "$@"; do
     n=$((n+1)); base=${cart%.v32}; name=$(basename "$base")
@@ -36,14 +38,16 @@ for cart in "$@"; do
     if [ $ORACLE = 1 ]; then
         RUN=${V32RUN:-$HERE/oracle/bin/v32run}; [ -x "$RUN" ] || RUN=$(command -v v32run)
         [ -x "$RUN" ] || { echo "v32sim-selfcheck: no v32run (tools/oracle/build.sh)" >&2; exit 2; }
+        OBIOS=$BIOS; [ -n "$OBIOS" ] || OBIOS=$(dirname "$RUN")/StandardBios.v32
+        [ -f "$OBIOS" ] || { echo "v32sim-selfcheck: --oracle needs StandardBios.v32 (-B, \$V32BIOS, or beside $RUN)" >&2; exit 2; }
         addr=$(sed -n "s/^V,$G,\([0-9]*\),.*/\1/p" "$base.asm.sym" 2>/dev/null | head -1)
         [ -n "$addr" ] || addr=$(sed -n "s/^ *%define global_$G \([0-9xA-Fa-f]*\).*/\1/p" "$base.asm" 2>/dev/null | head -1)
         [ -n "$addr" ] || { echo "FAIL $name: no address for $G ($base.asm.sym / $base.asm)"; fail=1; continue; }
-        res=$("$RUN" "$BIOS" "$cart" "${card:--}" "$addr" "$FRAMES" 2>/dev/null)
+        res=$("$RUN" "$OBIOS" "$cart" "${card:--}" "$addr" "$FRAMES" 2>/dev/null)
         halted=$(echo "$res" | sed -n 's/.*halted=\([01]\).*/\1/p'); value=$(echo "$res" | sed -n 's/.*ram\[[0-9]*\]=\(-\{0,1\}[0-9]*\).*/\1/p')
         st=$([ "$halted" = 1 ] && echo 0 || echo 2)
     else
-        set -- -x --fast --max-frames="$FRAMES" -B "$BIOS" --dump="1@$G"; [ -n "$card" ] && set -- "$@" -M "$card"
+        set -- -x --fast --max-frames="$FRAMES" ${BIOS:+-B} ${BIOS:+"$BIOS"} --dump="1@$G"; [ -n "$card" ] && set -- "$@" -M "$card"
         if [ -f "$base.input" ]; then
             cmd=$(mktemp); python3 -I "$HERE/vprof2cmd.py" "$base.input" > "$cmd" || { echo "FAIL $name: cannot convert $name.input"; fail=1; continue; }
             sed '$d' "$cmd" > "$cmd.t" && mv "$cmd.t" "$cmd"; echo "continue" >> "$cmd"   # play the script, then let it run on to the end (no sed -i: BSD sed differs)

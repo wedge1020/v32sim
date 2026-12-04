@@ -41,6 +41,10 @@ ONLY=${ONLY:-"v32orun sysprof compile assemble packrom wav2vircon"}
 DT="$SRC/DevelopmentTools"; CL="$SRC/DesktopEmulator/ConsoleLogic"
 want() { case " $ONLY " in *" $1 "*) return 0;; esac; return 1; }
 
+# portable.h (v32_fopen_out): inc/ of the source tree, or the copy `make install`, `sysinstall` and `dist` put beside
+# this script (an installed tools/ folder has no inc/ above it)
+if [ -f "$HERE/../../inc/portable.h" ]; then PORTABLE="-I$HERE/../../inc"; else PORTABLE="-I$HERE"; fi
+[ -f "$HERE/../../inc/portable.h" ] || [ -f "$HERE/portable.h" ] || { echo "build.sh: portable.h not found (in $HERE/../../inc or $HERE)" >&2; exit 1; }
 FLAGS="-O2 -std=c++17 -w -I$HERE/shim -I$DT -I$SRC -I$DT/DevToolsInfrastructure -I$SRC/VirconDefinitions"
 INFRA="$DT/DevToolsInfrastructure/*.cpp"
 
@@ -79,7 +83,7 @@ if want v32orun || want refrun || want v32run || want vrun || want v32prof || wa
     { echo '#include <cstdint>'; echo 'extern int32_t v32orun_cfi(float f, int32_t ip);'
       sed 's|Register->AsInteger = (int32_t)Register->AsFloat;|Register->AsInteger = ::v32orun_cfi(Register->AsFloat, CPU.InstructionPointer.AsInteger);|' "$CL/V32CPUProcessors.cpp"; } > "$GEN/V32CPUProcessors.cpp"
     OTHERS=$(ls "$CL"/*.cpp | grep -v '/V32CPUProcessors.cpp$')
-    $CXX -O2 -std=c++17 -w -I"$CL" -I"$SRC/DesktopEmulator" -I"$SRC/VirconDefinitions" "$HERE/orun.cpp" $OTHERS "$GEN/V32CPUProcessors.cpp" -o "$OUT/v32orun"
+    $CXX -O2 -std=c++17 -w -I"$CL" -I"$SRC/DesktopEmulator" -I"$SRC/VirconDefinitions" $PORTABLE "$HERE/orun.cpp" $OTHERS "$GEN/V32CPUProcessors.cpp" -o "$OUT/v32orun"
     rm -rf "$GEN"
     # the old runners are this program under their old command lines
     for w in refrun v32run vrun peek prof shot gpureplay; do
@@ -94,7 +98,7 @@ for t in sysprof v32trace-ref; do
         continue
     fi
     echo "building $t..."
-    $CXX -O2 -std=c++17 -w -I"$CL" -I"$SRC/DesktopEmulator" -I"$SRC/VirconDefinitions" "$HERE/$t.cpp" "$CL"/*.cpp -o "$OUT/$t"
+    $CXX -O2 -std=c++17 -w -I"$CL" -I"$SRC/DesktopEmulator" -I"$SRC/VirconDefinitions" $PORTABLE "$HERE/$t.cpp" "$CL"/*.cpp -o "$OUT/$t"
 done
 if want compile && [ -d "$DT/Data/include" ]; then rm -rf "$OUT/include"; cp -r "$DT/Data/include" "$OUT/include"; fi
 [ -f "$SRC/DesktopEmulator/Data/Bios/StandardBios.v32" ] && cp "$SRC/DesktopEmulator/Data/Bios/StandardBios.v32" "$OUT/StandardBios.v32"

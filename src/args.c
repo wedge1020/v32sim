@@ -1,5 +1,6 @@
 #include "defines.h"
 #include "devhost.h"
+#include "portable.h"
 
 void  process_args (int32_t  argc, int8_t **argv)
 {
@@ -550,6 +551,30 @@ void  process_args (int32_t  argc, int8_t **argv)
         opt                        = getopt_long ((int) argc, (char **) argv,
                                                   "B:b:C:cdDeE:L:M:nqprSw:vVhx", long_options,
                                                   &option_index);
+    }
+
+    // An output option given without its file name takes the next argument, often the cartridge
+    // (`--frame-stats bin/game.v32`), and would write over it. Refuse before anything runs.
+    {
+        const char *const  outname[] = { "frame-stats", "frame-log", "gpu-trace", "spu-trace", "profile-out" };
+        const char        *outfile[5];
+        int                k;
+
+        outfile[0]                 = (const char *) frame_stats_out;
+        outfile[1]                 = (const char *) frame_log_out;
+        outfile[2]                 = (const char *) gpu_trace_out;
+        outfile[3]                 = (const char *) spu_trace_out;
+        outfile[4]                 = (const char *) profile_out;
+        for (k = 0; k < 5; k++)
+        {
+            if (v32_is_vircon_file (outfile[k]))
+            {
+                fprintf (stderr, "[ERROR] --%s '%s': that is a Vircon32 file (cartridge, BIOS, memory card, ROM, texture or sound), "
+                         "not an output file. Did you leave out the output file name? (--%s=FILE)\n",
+                         outname[k], outfile[k], outname[k]);
+                exit (1);
+            }
+        }
     }
 
     if (optind                    <  argc)

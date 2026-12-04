@@ -1,7 +1,7 @@
 #!/bin/sh
 # tools/v32sim-golden.sh -- run typed sessions against a cartridge in v32sim and compare the screen with golden files.
 #
-#   tools/v32sim-golden.sh [-u] --cart CART.v32 --bios BIOS.v32 --sessions DIR --golden DIR [options] [-- V32SIM_ARGS...]
+#   tools/v32sim-golden.sh [-u] --cart CART.v32 [--bios BIOS.v32] --sessions DIR --golden DIR [options] [-- V32SIM_ARGS...]
 #
 # Generalized from V32DOS's tests/run.sh. Every DIR/session*.txt is turned into a v32sim script by tools/v32sim-session.py
 # (syntax there), run with `v32sim --batch --fast -x`, and its stdout (the screen dumps) is compared with GOLDEN/NAME.txt.
@@ -28,7 +28,9 @@ while [ $# -gt 0 ]; do
         *) echo "v32sim-golden: unknown option $1 (see the header of this file)" >&2; exit 2;;
     esac
 done
-[ -f "$CART" ] && [ -f "$BIOS" ] && [ -d "$SESS" ] && [ -n "$GOLD" ] || { echo "v32sim-golden: need --cart, --bios, --sessions DIR and --golden DIR" >&2; exit 2; }
+# without --bios ($V32BIOS, else none): v32sim chooses, as it does by itself (StandardBios.v32 where it finds one, else its bundled StubBios)
+[ -n "$BIOS" ] || BIOS=${V32BIOS:-}
+[ -f "$CART" ] && { [ -z "$BIOS" ] || [ -f "$BIOS" ]; } && [ -d "$SESS" ] && [ -n "$GOLD" ] || { echo "v32sim-golden: need --cart, --sessions DIR and --golden DIR (and --bios, when given, must exist)" >&2; exit 2; }
 [ -x "$SIM" ] || { echo "v32sim-golden: no v32sim (set V32SIM)" >&2; exit 2; }
 W=${TMPDIR:-/tmp}/v32sim-golden.$$; mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
 fail=0; ran=0
@@ -37,7 +39,7 @@ for sess in "$SESS"/session*.txt; do
     n=$(basename "$sess" .txt); ran=$((ran+1))
     eval python3 -I "$HERE/v32sim-session.py" $SARGS --file "$W/$n.cmd" "$sess" || { echo "FAIL $n: cannot make the script"; fail=1; continue; }
     MARG=; if [ -n "$PREP" ]; then "$PREP" "$W/card.memc" >/dev/null || { echo "FAIL $n: --prepare failed"; fail=1; continue; }; MARG="-M $W/card.memc"; fi
-    timeout "$TMO" "$SIM" -q --batch -x --max-frames="$MAXF" -B "$BIOS" --fast $MARG "$@" "$CART" < "$W/$n.cmd" > "$W/$n.raw" 2> "$W/$n.err"
+    timeout "$TMO" "$SIM" -q --batch -x --max-frames="$MAXF" ${BIOS:+-B} ${BIOS:+"$BIOS"} --fast $MARG "$@" "$CART" < "$W/$n.cmd" > "$W/$n.raw" 2> "$W/$n.err"
     st=$?
     if [ -n "$MASK" ]; then sed -E -f "$MASK" "$W/$n.raw" > "$W/$n.out"; else cp "$W/$n.raw" "$W/$n.out"; fi
     if [ $st -ne 0 ]; then echo "FAIL $n: v32sim exit status $st (1 check or wait failed, 2 frame limit, 3 system error)"; cat "$W/$n.err"; tail -5 "$W/$n.out"; fail=1; continue; fi

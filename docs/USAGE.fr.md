@@ -248,7 +248,7 @@ Lus :
 | Code | Signification |
 |---|---|
 | 0 | Fin normale : le programme a exécuté HLT (sauf avec `--halt-status`), ou `quit`, ou fin de l'entrée, ou (avec `-x`) la limite d'images après l'écriture de toutes les captures de `--screenshot-at`. |
-| 1 | Une vérification a échoué : `expect` a échoué, `until` a expiré ou `--expect-reach` n'a pas atteint son étiquette (`EXPECT MISSED` ; l'emporte sur 2 et 3). Problèmes de démarrage qui sortent avec 1 : une mauvaise option ou valeur d'option (`-L` avec un mode inconnu aussi), un fichier `-C` qui ne peut pas être ouvert, `--tty` sans terminal, un `--v32dev-host` erroné. |
+| 1 | Une vérification a échoué : `expect` a échoué, `until` a expiré ou `--expect-reach` n'a pas atteint son étiquette (`EXPECT MISSED` ; l'emporte sur 2 et 3). Problèmes de démarrage qui sortent avec 1 : une mauvaise option ou valeur d'option (`-L` avec un mode inconnu aussi), un fichier `-C` qui ne peut pas être ouvert, `--tty` sans terminal, un `--v32dev-host` erroné, une option de sortie (`--frame-stats`, `--frame-log`, `--gpu-trace`, `--spu-trace`, `--profile-out`) dont le fichier est un fichier Vircon32 (en général la cartouche, quand le nom du fichier de sortie a été oublié). |
 | 2 | Limite d'images atteinte (`-x` seulement ; pas quand `--screenshot-at` était donné et que toutes les captures demandées ont été écrites : fin normale, code 0). C'est aussi le code quand `/dev/null` ne peut pas être ouvert au démarrage. |
 | 3 | Erreur système (`-x` seulement ; l'exécution s'arrête au lieu d'entrer dans le gestionnaire d'erreurs du BIOS). |
 | 4 | `--batch` n'a pas pu analyser une commande (ou une commande `dev` a échoué). |

@@ -23,7 +23,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include "../../inc/portable.h"      // v32_mkparents: the memory card gets its missing folders
+#include "portable.h"            // v32_mkparents: the memory card gets its missing folders
 using namespace V32;
 
 static void NoColor( GPUColor ) {}

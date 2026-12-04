@@ -64,7 +64,7 @@ def run_one(cart, a):
         if a.shots:
             cmds.append("screenshot %s" % os.path.join(os.path.abspath(a.shots), name + ".png"))
         cmds += ["run 1", "quit 5"]                       # 5: every frame ran (0 would be HLT)
-        args = [a.sim, "--batch", "--fast", "-x", "--max-frames=%d" % (a.frames + 1), "-B", a.bios,
+        args = [a.sim, "--batch", "--fast", "-x", "--max-frames=%d" % (a.frames + 1)] + (["-B", a.bios] if a.bios else []) + [
                 "--frame-stats=%s" % os.path.join(w, "fs.csv"), "--frame-stats-skip=%d" % a.warmup]
         if a.input and a.input != "none":
             args.append("--input=%s" % (fixed_input(a.frames) if a.input == "fixed" else a.input))
@@ -103,7 +103,8 @@ def run_one(cart, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("carts", nargs="+")
-    ap.add_argument("-B", dest="bios", default=os.environ.get("V32BIOS", "StandardBios.v32"))
+    ap.add_argument("-B", dest="bios", default=os.environ.get("V32BIOS", ""),
+                    help="the BIOS (default: $V32BIOS, else the one v32sim chooses by itself)")
     ap.add_argument("-F", dest="frames", type=int, default=1800)
     ap.add_argument("--warmup", type=int, default=250)
     ap.add_argument("--input", default="none")
@@ -116,10 +117,10 @@ def main():
     a.sim = os.environ.get("V32SIM") or os.path.join(HERE, "..", "bin", "v32sim")
     if not os.access(a.sim, os.X_OK):
         a.sim = shutil.which("v32sim") or a.sim
-    if not os.path.isfile(a.bios):
+    if a.bios and not os.path.isfile(a.bios):
         a.bios = shutil.which(a.bios) or a.bios
-    if not os.access(a.sim, os.X_OK) or not os.path.isfile(a.bios):
-        sys.exit("v32sim-corpus: need v32sim (V32SIM) and a BIOS (-B or V32BIOS)")
+    if not os.access(a.sim, os.X_OK) or (a.bios and not os.path.isfile(a.bios)):
+        sys.exit("v32sim-corpus: need v32sim (V32SIM) and, when -B or V32BIOS names one, that BIOS")
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:

@@ -248,7 +248,7 @@ Escritos:
 | Estado | Significado |
 |---|---|
 | 0 | Fin normal: el programa ejecutó HLT (salvo `--halt-status`), o `quit`, o fin de la entrada, o (con `-x`) el límite de cuadros tras escribir todas las capturas de `--screenshot-at`. |
-| 1 | Falló una comprobación: falló un `expect`, un `until` agotó su tiempo o `--expect-reach` no llegó a su etiqueta (`EXPECT MISSED`; prevalece sobre 2 y 3). Problemas de arranque que salen con 1: una opción o un valor de opción incorrectos (también `-L` con un modo desconocido), un archivo de `-C` que no se puede abrir, `--tty` sin terminal, un `--v32dev-host` incorrecto. |
+| 1 | Falló una comprobación: falló un `expect`, un `until` agotó su tiempo o `--expect-reach` no llegó a su etiqueta (`EXPECT MISSED`; prevalece sobre 2 y 3). Problemas de arranque que salen con 1: una opción o un valor de opción incorrectos (también `-L` con un modo desconocido), un archivo de `-C` que no se puede abrir, `--tty` sin terminal, un `--v32dev-host` incorrecto, una opción de salida (`--frame-stats`, `--frame-log`, `--gpu-trace`, `--spu-trace`, `--profile-out`) cuyo archivo es un archivo de Vircon32 (normalmente el cartucho, cuando se omitió el nombre del archivo de salida). |
 | 2 | Se alcanzó el límite de cuadros (solo con `-x`; no cuando se dio `--screenshot-at` y se escribieron todas las capturas pedidas: es un fin normal, estado 0). También es el estado cuando no se puede abrir `/dev/null` al arrancar. |
 | 3 | Error de sistema (solo con `-x`; la ejecución se detiene en lugar de entrar en el manejador de errores de la BIOS). |
 | 4 | `--batch` no pudo analizar una orden (o falló una orden `dev`). |

@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 #include <cstring>
-#include "../../inc/portable.h"      // v32_fopen_out: output files get their missing folders
+#include "portable.h"            // v32_fopen_out: output files get their missing folders
 using namespace V32;
 static void NoColor( GPUColor ) {}
 static void NoQuad( GPUQuad& ) {}
