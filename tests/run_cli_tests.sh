@@ -204,6 +204,17 @@ check "-e: stopped before the IDIV, then the step fails" "$(echo "$out" | grep '
 printf 'continue\nignore\nquit\n' | timeout 60 "$SIM" -e -x -B "$W/bios.v32" "$W/dz.v32" >/dev/null 2>&1
 check "-e: ignore skips the failing instruction (no CPU error)" "$?" "0"
 
+echo "== -L lua: only /B and /s read a word as a boxed Lua value (20261205-dev)"
+# HLT, then data words: 0x7FFFFFFF has the bits of a boxed ROM string that points past the ROM; nil
+python3 -I -c 'import struct,sys
+w=[0x00000000,0x7FFFFFFF,0xFFC00000]
+open(sys.argv[1],"wb").write(b"V32-VBIN"+struct.pack("<I",len(w))+b"".join(struct.pack("<I",x) for x in w))' "$W/lw.vbin" \
+  && python3 -I "$HERE/mkcart.py" "$W/lw.vbin" "$W/lw.v32" || exit 2
+luad() { printf '%s\nquit\n' "$1" | timeout 60 "$SIM" --batch -L lua -B "$W/bios.v32" "$W/lw.v32" 2>&1; }
+has   "print: a word that looks like a bad string"  "$(luad 'print 0x20000001')"   "0x7FFFFFFF"
+hasnt "print: ... is not an invalid address"  "$(luad 'print 0x20000001')"   "invalid"
+has   "print/B: nil is still read as a Lua value"  "$(luad 'print/B 0x20000002')" "nil"
+
 echo "== startup exit statuses"
 echo hello > "$W/junk.v32"
 timeout 20 "$SIM" --batch -B "$W/nosuchfile" "$W/h.v32" >/dev/null 2>&1 </dev/null; check "missing BIOS: 11"    "$?" "11"

@@ -75,7 +75,7 @@ trastear con software de Vircon32, y para automatizar las pruebas de cartuchos.
   imprime el estado del simulador antes de morir
 - **Modo Lua** experimental (`--langmode=lua`): las palabras de memoria se
   inspeccionan en busca de etiquetas de valor de Lua (cadenas, tablas,
-  funciones, nil/true/false) al mostrar con `/B` o `/s`
+  funciones, nil/true/false) al mostrar con `/B` o `/s` (los demás formatos muestran la palabra tal cual)
 - **Guiones** (`--batch`): símbolos (etiquetas y globales de C) donde se acepte
   un número, `run N`, `until "TEXTO"`, `expect`, `quit N`, estados de salida,
   `console ARCHIVO` y `console --attrs`, `watch/d` con signo y perfiles por

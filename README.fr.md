@@ -76,7 +76,7 @@ cartouches.
   **SIGSEGV/SIGBUS/SIGFPE/SIGABRT** affiche l'état du simulateur avant de mourir
 - **Mode Lua** expérimental (`--langmode=lua`) : les mots mémoire sont examinés
   à la recherche de marqueurs de valeurs Lua (chaînes, tables, fonctions,
-  nil/true/false) lors de l'affichage avec `/B` ou `/s`
+  nil/true/false) lors de l'affichage avec `/B` ou `/s` (les autres formats montrent le mot tel quel)
 - **Scripts** (`--batch`) : symboles (étiquettes et globales C) partout où un
   nombre est accepté, `run N`, `until "TEXT"`, `expect`, `quit N`, codes de
   sortie, `console FILE` et `console --attrs`, `watch/d` signé, et profils par

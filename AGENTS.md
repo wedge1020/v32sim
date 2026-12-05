@@ -64,7 +64,7 @@ docs/                USAGE (command-line reference; USAGE.es.md, USAGE.fr.md) TO
   against `refrun`), `run_clock.sh` (start-up clock vs the oracle across time zones/DST, `LD_PRELOAD` time shim, 37 checks),
   `run_memcard.sh` (memory card + v32dev mailbox vs the oracle via `vrun`, 14 checks), `run_tests.sh` (v32dev, v32kbd, card persistence), `run_turbo_tests.sh` (`--turbo`, deferred GPU), `run_heap_tests.sh` (`--heap`, `--expect-reach`; needs v32lua, 69 checks),
   `run_harness_tests.sh` (the tools/ scripts and their agreement with the oracle; 109 checks with ORACLE and V32IO set). `make test` runs
-  `run_kbd_sync_tests.sh`, `run_cli_tests.sh` (command line, help texts, exit statuses; 174 checks) , `run_stubbios_tests.sh` (21 checks, 22 with `STOCK=StandardBios.v32`) and `run_present_tests.sh` (3 checks), which need no toolchain; `make check TC=DIR` runs them all.
+  `run_kbd_sync_tests.sh`, `run_cli_tests.sh` (command line, help texts, exit statuses; 203 checks) , `run_stubbios_tests.sh` (21 checks, 22 with `STOCK=StandardBios.v32`) and `run_present_tests.sh` (3 checks), which need no toolchain; `make check TC=DIR` runs them all.
   Passing one suite proves little: a CPU/GPU change needs the differential ones, a scripting change the batch one.
 - BIOS: after editing `bios/src/StubBios.asm` run `bios/src/build.sh` and commit `bios/StubBios.v32` and `bios/StubBios.vbin.debug`.
 - Output files: open every file the user names (or one derived from it) with `v32_fopen_out()` / `v32_mkparents()` from `inc/portable.h`, never a bare `fopen (path, "w")`, so that a missing folder is created; a plain file in the way must still fail with the old message.

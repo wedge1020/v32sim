@@ -65,7 +65,7 @@ software — and to automate cart testing.
   handler prints the simulator state before dying
 - Experimental **Lua mode** (`--langmode=lua`): memory words are inspected for
   Lua value tags (strings, tables, functions, nil/true/false) when displaying
-  with `/B` or `/s`
+  with `/B` or `/s` (every other format shows the word as it is)
 - **Scripting** (`--batch`): symbols (labels and C globals) wherever a number is
   accepted, `run N`, `until "TEXT"`, `expect`, `quit N`, exit statuses, `console FILE`
   and `console --attrs`, signed `watch/d`, and profiles by function; see

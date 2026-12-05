@@ -489,9 +489,10 @@ void  output_reg (uint8_t  id, uint8_t  fmt, uint8_t  flag, uint8_t *label)
 // TRUE the location is dereferenced: what is shown is the word at the
 // address stored at 'value', marked with "[0x........(0x........)]".
 //
-// In Lua mode the word at 'value' is first inspected for a value tag
-// (string, table, function, or primitive) so that /B and /s can present
-// the underlying Lua value rather than raw bits.
+// In Lua mode, for /B and /s only, the word at 'value' is first inspected
+// for a value tag (string, table, function, or primitive) so that they can
+// present the underlying Lua value rather than raw bits. Every other format
+// shows the word as it is, whatever its bits look like.
 //
 static const char  *mem_symbol  = NULL;   // set by output_mem_named() for the duration of one call
 
@@ -516,7 +517,9 @@ void  output_mem (uint32_t  value, uint8_t  fmt, uint8_t  flag, uint8_t *label)
     // re-derived 'payload' inside the two string cases after validation;
     // those recomputations were no-ops and have been dropped.)
     //
-    if (modeflag           == FLAG_LUA)
+    if ((modeflag          == FLAG_LUA) &&
+        ((fmt              == FORMAT_BOOLEAN) ||
+         (fmt              == FORMAT_STRING)))
     {
         data                = ISYSMEMGET (value);
         tag                 = data & 0xFFC00000;
@@ -550,7 +553,8 @@ void  output_mem (uint32_t  value, uint8_t  fmt, uint8_t  flag, uint8_t *label)
     }
     ////////////////////////////////////////////////////////////////////////////////////
     //
-    // plain mode: validate 'value' and obtain the word it holds
+    // plain mode, and the raw formats in Lua mode: validate 'value' and
+    // obtain the word it holds
     //
     else
     {
@@ -558,6 +562,7 @@ void  output_mem (uint32_t  value, uint8_t  fmt, uint8_t  flag, uint8_t *label)
         if (check          == TRUE)
         {
             data            = ISYSMEMGET (value);
+            payload         = data & 0x003FFFFF;  // (the Lua-mode deref entry shows it)
         }
     }
 
