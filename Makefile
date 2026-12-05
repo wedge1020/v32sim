@@ -47,9 +47,10 @@ CFLAGS += -DSTUB_BIOS_SYSTEM='"$(VROOT)/v32sim/bios/StubBios.v32"'
 # generated flex/bison sources are not ours to keep warning-free
 GENFLAGS = -Wno-unused-function -Wno-sign-compare -Wno-unused-parameter -Wno-implicit-fallthrough
 
-# GNU readline; macOS ships history inside readline, Linux wants it separate
-LIBS    = -lreadline -lm
-ifneq ($(OS),Darwin)
+# GNU readline; Linux wants libhistory separate, macOS/BSD bundle it inside readline
+OS      ?= $(shell uname -s)
+LIBS     = -lreadline -lm
+ifeq ($(OS),Linux)
     LIBS += -lhistory
 endif
 
