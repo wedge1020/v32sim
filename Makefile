@@ -17,7 +17,7 @@
 ARCH    = $(shell uname -m)
 OS      = $(shell uname -s)
 
-CC      = gcc
+CC      = cc
 TARGET  = v32sim
 
 FLEX    = flex
