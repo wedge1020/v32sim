@@ -153,6 +153,14 @@ jobs:
             vm-arch: x86-64
             vm-version: '7.9'
             optional: true
+          # (the arm64 guest is emulated, so this is the slowest job; the
+          # tests run in it as in any other)
+          - os: openbsd
+            arch: arm64
+            os-runner: ubuntu-latest
+            vm-arch: arm64
+            vm-version: '7.9'
+            optional: true
           - os: haiku
             arch: x86_64
             os-runner: ubuntu-latest
@@ -363,6 +371,9 @@ jobs:
             $MAKE HAVE_GEN_TOOLS=no $RL
             strip bin/v32sim
             ./bin/v32sim --version
+            # the arm64 guest is emulated (many times slower than the host): the
+            # test time limits (the timeout shim's) are stretched to match
+            if [ "$(uname -m)" = arm64 ] || [ "$(uname -m)" = aarch64 ]; then V32_TIMEOUT_SCALE=10; export V32_TIMEOUT_SCALE; fi
             $MAKE test HAVE_GEN_TOOLS=no $RL
             $MAKE dist HAVE_GEN_TOOLS=no $RL DISTZIP="$FINAL_ZIP_NAME"
 

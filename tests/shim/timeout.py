@@ -1,4 +1,5 @@
 # the python half of tests/shim/timeout: timeout.py SECONDS COMMAND [ARG]...
+import os
 import subprocess
 import sys
 
@@ -10,6 +11,10 @@ try:
 except ValueError:
     sys.stderr.write("timeout: invalid time interval '%s'\n" % sys.argv[1])
     sys.exit(125)
+try:    # V32_TIMEOUT_SCALE=10: every limit ten times longer (an emulated guest is that much slower)
+    secs *= float(os.environ.get("V32_TIMEOUT_SCALE", "1"))
+except ValueError:
+    pass
 try:
     child = subprocess.Popen(sys.argv[2:])
 except OSError as e:
