@@ -245,7 +245,7 @@ if [ $HAVE_ORACLE = 1 ] && [ -x "$ORACLE/v32orun" ]; then
     [ -x "$ORACLE/v32peek" ] && [ -x "$ORACLE/v32prof" ] && ok "v32prof and v32peek are wrappers over v32orun" || bad "v32prof/v32peek wrappers missing"
     printf '0 connect 1 1\n5 segment run\n20 end\n' > "$W/pp.script"
     [ -x "$ORACLE/v32shot" ] && ok "v32shot is a wrapper over v32orun" || bad "v32shot wrapper missing"
-    r=$("$ORACLE/v32shot" "$V32BIOS" "$W/ex/hello_text.v32" "$W/pp.script" "$W/vs" 20 2>&1); [ -s "$W/vs20.ppm" ] && [ "$(head -c 2 "$W/vs20.ppm")" = P6 ] && ok "v32shot wrapper writes a 640x360 PPM" || bad "v32shot: $r"
+    r=$("$ORACLE/v32shot" "$V32BIOS" "$W/ex/hello_text.v32" "$W/pp.script" "$W/vs" 20 2>&1); [ -s "$W/vs20.ppm" ] && [ "$(dd if="$W/vs20.ppm" bs=1 count=2 2>/dev/null)" = P6 ] && ok "v32shot wrapper writes a 640x360 PPM" || bad "v32shot: $r"
     sh "$T/v32mkcart.sh" -o "$W/shp" "$EX/shot_probe.c" >/dev/null || exit 2
     px() { tail -c3 "$1" | od -An -tx1 | tr -d ' \n'; }
     printf '0 press 0 a\n' > "$W/sh_a.script"; printf '0 connect 0 0\n0 press 0 a\n' > "$W/sh_off.script"; : > "$W/sh_none.script"

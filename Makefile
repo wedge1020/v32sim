@@ -53,6 +53,12 @@ LIBS     = -lreadline -lm
 ifeq ($(OS),Linux)
     LIBS += -lhistory
 endif
+# no GNU readline at all (a system whose headers cannot be installed, e.g. Haiku's CI image): make NO_READLINE=1
+# reads the commands plainly from standard input: no line editing and no history, everything else the same
+ifneq ($(strip $(NO_READLINE)),)
+    CFLAGS += -DV32_NO_READLINE
+    LIBS    = -lm
+endif
 
 # a readline outside the compiler's default search path (macOS: the system "readline" is libedit; Homebrew's keg-only GNU
 # readline is the one to use): make READLINE_PREFIX=$(brew --prefix readline)

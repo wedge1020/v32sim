@@ -163,7 +163,7 @@ printf 'run 2\nquit\n' | timeout 60 "$SIM" --batch -q --fast -x -B "$W/bios.v32"
 for f in traps blocks trace; do check "--v32trace: vt/a/pre.$f.txt" "$([ -f "$O/vt/a/pre.$f.txt" ] && echo yes)" "yes"; done
 printf 'run 2\nquit\n' | timeout 60 "$SIM" --batch -q --fast -x -B "$W/bios.v32" --v32trace="$O/blk/pre" "$O/tr.v32" >/dev/null 2>&1
 check "--v32trace under a plain file: still a plain file" "$([ -f "$O/blk" ] && [ ! -d "$O/blk" ] && echo yes)" "yes"
-{ printf 'V32-MEMC'; head -c 1048576 /dev/zero; } > "$O/card.bin"
+{ printf 'V32-MEMC'; dd if=/dev/zero bs=1024 count=1024 2>/dev/null; } > "$O/card.bin"
 out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=0=storage:"$O/dev/d/disk.img",create=4 "$W/h.v32"); st=$?
 check "storage create=: nested folder created" "$([ -f "$O/dev/d/disk.img" ] && echo yes)" "yes"
 out=$(osim --fast -q -M "$O/card.bin" --v32dev-host=1=serial:echo,out="$O/dev/o/ser.bin" "$W/h.v32")

@@ -348,7 +348,14 @@ jobs:
               RLH=$(find /system /boot/system /packages /boot/system/packages -name readline.h -path '*readline*' 2>/dev/null | head -n 1)
               echo "readline header: ${RLH:-NOT FOUND}"
               RL=
-              if [ -n "$RLH" ]; then RL="READLINE_INC=-I${RLH%/readline/readline.h}"; fi
+              if [ -n "$RLH" ]; then
+                RL="READLINE_INC=-I${RLH%/readline/readline.h}"
+              else
+                # HaikuPorts (where readline's headers live) could not be reached:
+                # build without readline (plain line input, no editing or history)
+                echo "::warning::no readline headers on this Haiku image: building with NO_READLINE=1"
+                RL="NO_READLINE=1"
+              fi
             fi
             # GNU make is needed (OpenBSD: gmake, Haiku: make). Skip the
             # generated sources' tools: the committed gen/ is used.

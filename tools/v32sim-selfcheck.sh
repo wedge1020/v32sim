@@ -34,7 +34,7 @@ fail=0; n=0
 for cart in "$@"; do
     n=$((n+1)); base=${cart%.v32}; name=$(basename "$base")
     [ -f "$cart" ] || { echo "FAIL $name: no such cartridge"; fail=1; continue; }
-    card=; [ $CARD = 1 ] && { card="$base.memc"; rm -f "$card"; { printf "V32-MEMC"; head -c 1048576 /dev/zero; } > "$card"; }   # a blank card: header + 256K zero words
+    card=; [ $CARD = 1 ] && { card="$base.memc"; rm -f "$card"; { printf "V32-MEMC"; dd if=/dev/zero bs=1024 count=1024 2>/dev/null; } > "$card"; }   # a blank card: header + 256K zero words
     if [ $ORACLE = 1 ]; then
         RUN=${V32RUN:-$HERE/oracle/bin/v32run}; [ -x "$RUN" ] || RUN=$(command -v v32run)
         [ -x "$RUN" ] || { echo "v32sim-selfcheck: no v32run (tools/oracle/build.sh)" >&2; exit 2; }

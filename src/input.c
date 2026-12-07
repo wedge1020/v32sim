@@ -1,7 +1,37 @@
 #include "defines.h"
+#ifndef V32_NO_READLINE
 #include <readline/readline.h>
 #include <readline/history.h>
+#endif
 #include "command.h"
+
+#ifdef V32_NO_READLINE
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// A build without GNU readline (make NO_READLINE=1, for a system where its headers cannot
+// be had): the prompt is written and a line is read plainly from standard input. No line
+// editing, no history; everything else behaves as with readline. Returns a malloc'd line
+// (without its newline), or NULL at the end of the input.
+//
+static char *readline (const char *prompt)
+{
+    static char   *line  = NULL;
+    static size_t  cap   = 0;
+    ssize_t        got   = 0;
+
+    if (prompt != NULL)  fputs (prompt, stdout);
+    fflush (stdout);
+    got  = getline (&line, &cap, stdin);
+    if (got < 0)  return (NULL);
+    while ((got > 0) && ((line[got-1] == '\n') || (line[got-1] == '\r')))
+    {
+        got  = got - 1;
+        line[got]  = '\0';
+    }
+    return (strdup (line));
+}
+#define add_history(x)  ((void) 0)
+#endif
 
 uint8_t *get_input (FILE *fptr, const uint8_t *prompt)
 {
