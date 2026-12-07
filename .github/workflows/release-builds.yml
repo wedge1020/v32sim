@@ -316,9 +316,19 @@ jobs:
             # Each package is installed on its own: one name pkgman cannot
             # resolve makes it install none of them.
             if [ "$(uname -s)" = OpenBSD ]; then
-              for p in gmake zip python3 readline bash; do
-                doas pkg_add -I $p || sudo pkg_add -I $p || echo "::warning::could not install $p"
+              # python is "python%3" here (the newest 3.x); there is no plain
+              # "python3" package. Its binary is python3.X, so python3 is made
+              # to point at it (the package only prints that as a hint).
+              for p in gmake zip 'python%3' readline bash; do
+                doas pkg_add -I "$p" || sudo pkg_add -I "$p" || echo "::warning::could not install $p"
               done
+              if ! command -v python3 >/dev/null 2>&1; then
+                PY=$(ls /usr/local/bin/python3.[0-9]* 2>/dev/null | grep -v config | head -n 1)
+                if [ -n "$PY" ]; then
+                  doas ln -sf "$PY" /usr/local/bin/python3 || sudo ln -sf "$PY" /usr/local/bin/python3
+                fi
+              fi
+              command -v python3 || echo "::warning::no python3: the tests will fail"
               RL="READLINE_PREFIX=/usr/local"
             else
               for p in gcc make zip readline_devel python3 bash; do
@@ -326,9 +336,16 @@ jobs:
               done
               # the package behind python3 carries a version in its name
               command -v python3 >/dev/null 2>&1 || pkgman install -y cmd:python3 || echo "::warning::no python3"
+              # readline_devel may carry another name, or be a secondary-architecture
+              # package; ask what exists, and try the names a package provides
+              pkgman search -a readline || true
+              for p in devel:libreadline lib:libreadline; do
+                find /system/develop /boot/system/develop -path '*readline/readline.h' 2>/dev/null | grep -q . && break
+                pkgman install -y $p || true
+              done
               # say where readline's header went, and use that folder if the
               # compiler does not look there by itself
-              RLH=$(find /system/develop /boot/system/develop -path '*readline/readline.h' 2>/dev/null | head -n 1)
+              RLH=$(find /system /boot/system /packages /boot/system/packages -name readline.h -path '*readline*' 2>/dev/null | head -n 1)
               echo "readline header: ${RLH:-NOT FOUND}"
               RL=
               if [ -n "$RLH" ]; then RL="READLINE_INC=-I${RLH%/readline/readline.h}"; fi

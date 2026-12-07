@@ -1,5 +1,14 @@
 #include "defines.h"
 #include <unistd.h>
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__FreeBSD__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
 #include "devhost.h"
 #include "command.h"
 
@@ -218,6 +227,55 @@ static int  bios_exists (const char *path)
     return ((path != NULL) && (path[0] != '\0') && (access (path, R_OK) == 0));
 }
 
+static const char  *g_argv0  = NULL;      // argv[0], for the systems that cannot say where the binary is
+
+// exe_path(): the full path of this binary into OUT; 0 when it cannot be found. /proc/self/exe
+// exists on Linux only: macOS, FreeBSD and the others each have their own way, and OpenBSD and
+// Haiku have none, so argv[0] (a path, or a name looked up in PATH) is the last resort.
+static int  exe_path (char *out, size_t size)
+{
+    char       tmp[4096];
+    ssize_t    n     = 0;
+    const char *path = NULL;
+    char       *copy = NULL;
+    char       *dir  = NULL;
+    char       *save = NULL;
+
+    n  = readlink ("/proc/self/exe", out, size - 1);
+    if (n <= 0)  n  = readlink ("/proc/curproc/file", out, size - 1);
+    if (n <= 0)  n  = readlink ("/proc/curproc/exe",  out, size - 1);
+    if (n > 0)  { out[n]  = '\0';  return (1); }
+
+#if defined(__APPLE__)
+    {
+        uint32_t  len  = (uint32_t) sizeof (tmp);
+        if ((_NSGetExecutablePath (tmp, &len) == 0) && (realpath (tmp, out) != NULL))  return (1);
+    }
+#elif defined(__FreeBSD__)
+    {
+        int     mib[4]  = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
+        size_t  len     = sizeof (tmp);
+        if ((sysctl (mib, 4, tmp, &len, NULL, 0) == 0) && (realpath (tmp, out) != NULL))  return (1);
+    }
+#endif
+
+    if ((g_argv0 == NULL) || (g_argv0[0] == '\0'))  return (0);
+    if (strchr (g_argv0, '/') != NULL)
+        return (realpath (g_argv0, out) != NULL);
+
+    path  = getenv ("PATH");
+    if (path == NULL)  return (0);
+    copy  = strdup (path);
+    if (copy == NULL)  return (0);
+    for (dir = strtok_r (copy, ":", &save); dir != NULL; dir = strtok_r (NULL, ":", &save))
+    {
+        snprintf (tmp, sizeof (tmp), "%s/%s", (dir[0] != '\0') ? dir : ".", g_argv0);
+        if ((access (tmp, X_OK) == 0) && (realpath (tmp, out) != NULL))  { free (copy);  return (1); }
+    }
+    free (copy);
+    return (0);
+}
+
 static const char  *default_bios (void)
 {
     static char         buf[4096];
@@ -226,17 +284,14 @@ static const char  *default_bios (void)
     const char         *env    = getenv ("V32BIOS");
     const char         *home   = getenv ("HOME");
     char                exe[4096];
-    ssize_t             n      = 0;
     char               *slash  = NULL;
     int                 i      = 0;
 
     if (bios_exists (env))           return (env);
     if (bios_exists (DEFAULT_BIOS))  return (DEFAULT_BIOS);
 
-    n  = readlink ("/proc/self/exe", exe, sizeof (exe) - 1);
-    if (n > 0)
+    if (exe_path (exe, sizeof (exe)))
     {
-        exe[n]  = '\0';
         slash   = strrchr (exe, '/');
         if (slash != NULL)
         {
@@ -274,6 +329,7 @@ int32_t   main (int32_t  argc, char **argv)
     //
     // initialize variables
     //
+    g_argv0                         = (argc > 0) ? argv[0] : NULL;
     biosfile                        = NULL;
     cartfile                        = NULL;
     memcfile                        = NULL;
