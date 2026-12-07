@@ -17,7 +17,7 @@ void  init_memory (void)
     //
     len                                     = NUM_MEMORY_PAGES;
     memory                                  = (mem_t *) ralloc (sizeof (mem_t),
-                                                                len, FLAG_RETERR);
+                                                                len, FLAG_RETERR | FLAG_ZERO);   // zeroed: 'extra' is set for few pages (OpenBSD fills malloc with junk)
 
     ////////////////////////////////////////////////////////////////////////////////////
     //
@@ -37,6 +37,7 @@ void  init_memory (void)
          page                              <  NUM_MEMORY_PAGES;
          page                               = page  + 1)
     {
+        (memory+page) -> extra      = 0;
         switch (page)
         {
             case V32_PAGE_RAM:  // Vircon32 RAM is 16MB / 4MW
@@ -127,7 +128,7 @@ uint8_t  alloc_memory (int32_t  page)
             //
             (memory+page)     -> data       = (data_t *) ralloc (sizeof (data_t),
                                                                  len,
-                                                                 FLAG_RETERR);
+                                                                 FLAG_RETERR | FLAG_ZERO);   // RAM starts as zeros, whatever malloc leaves in it
             if ((memory+page) -> data      == NULL)
             {
                 fprintf (stderr, "[error] failed to allocate for memory page\n");
