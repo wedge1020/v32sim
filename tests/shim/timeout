@@ -1,0 +1,7 @@
+#!/bin/sh
+# timeout SECONDS COMMAND [ARG]...: a stand-in for GNU timeout(1) for the hosts that lack it (macOS, OpenBSD, the
+# other BSDs, Haiku). `make test` puts this folder on the PATH only when no `timeout` is found, so a real one always wins.
+# Exits 124 when the command ran out of time, else with the command's own status (128+N when a signal ended it).
+# Uses coreutils' gtimeout when it is there (macOS: brew install coreutils), else python3, which the tests need anyway.
+if command -v gtimeout >/dev/null 2>&1; then exec gtimeout "$@"; fi
+exec python3 -I "$(dirname "$0")/timeout.py" "$@"

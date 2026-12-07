@@ -85,6 +85,7 @@ docs/                USAGE (command-line reference; USAGE.es.md, USAGE.fr.md) TO
   and arm64, natively, from `gen/` with `HAVE_GEN_TOOLS=no`; macOS uses Homebrew readline through `READLINE_PREFIX`), runs
   `make test` and packs `make dist`; a `release` run then makes the GitHub release `v<VERSION>` from `.github/release-notes.md`
   (`@VERSION@` is replaced), a draft unless `publish_release` is ticked, and refuses man pages not stamped by `make version`.
+  `make test` also has to work on macOS and the BSDs: it runs the scripts as `$(TESTSH) script` (bash may not be at /bin/bash) and adds `tests/shim/` (a `timeout` stand-in) to the PATH when the host has no `timeout`; keep the scripts free of GNU-only tools.
   Keep the release text's feature list in step with the README. Windows x86_64 is an optional job built in MSYS2's
   POSIX "MSYS" environment (unchanged sources; msys-2.0.dll and the readline/ncurses DLLs are zipped beside the binary).
   A native UCRT64/MinGW build would need a small `#ifdef _WIN32` layer first: the termios keyboard source in `src/v32io.c`

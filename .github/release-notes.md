@@ -31,7 +31,7 @@ Each zip unpacks straight into your `v32tools` folder (`/usr/local/Vircon32/v32t
 
 ## What is new in @VERSION@
 
-Release preparation: `make version`, `make archive` and `make dist` reworked, `make install` creates `~/bin`, a `.gitignore`, Raspberry Pi, OpenBSD and Haiku builds, and the Spanish and French documents checked against the English ones. See `CHANGELOG.md` for the earlier changes (closures in dumps, `--heap`, `--expect-reach`, a built-in v32dev server).
+Release preparation: `make test` runs on macOS and the BSDs (no GNU `timeout` or `/bin/bash` needed), `make version`, `make archive` and `make dist` reworked, `make install` creates `~/bin`, a `.gitignore`, Raspberry Pi, OpenBSD and Haiku builds, and the Spanish and French documents checked against the English ones. See `CHANGELOG.md` for the earlier changes (closures in dumps, `--heap`, `--expect-reach`, a built-in v32dev server).
 
 ## Quick start
 

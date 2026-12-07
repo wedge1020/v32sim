@@ -182,7 +182,11 @@ jobs:
       # into obj/ when HAVE_GEN_TOOLS=no (below): the result does not depend
       # on which flex/bison the runner has (macOS has an old bison; the VMs
       # have none). `make gen` refreshes gen/ after a .l or .y edit.
+      #
+      # The default shell of a Windows job is msys2, which only exists after
+      # "Setup MSYS2" below, so this step names bash (Git Bash on Windows).
       - name: Name the Package
+        shell: bash
         run: |
           if [ "${{ inputs.build_type }}" = "test" ]; then
             ZIP_NAME="${{ env.PROJECT_NAME }}-${VERSION}-test-${{ matrix.os }}-${{ matrix.arch }}.zip"
@@ -227,8 +231,10 @@ jobs:
             *) echo "::error::--version printed '$OUT', expected it to contain $VERSION"; exit 1 ;;
           esac
 
-      # make test needs only python3 (tests/kbd_probe.py writes its own
-      # cartridges); the suites that need the Vircon32 toolchain are not run.
+      # make test needs only bash and python3 (tests/kbd_probe.py writes its
+      # own cartridges); the suites that need the Vircon32 toolchain are not
+      # run. macOS has no timeout(1): the Makefile puts tests/shim/ on the
+      # PATH when there is none.
       - name: Test
         if: matrix.os == 'linux' && !matrix.docker-platform || matrix.os == 'macos'
         run: make test HAVE_GEN_TOOLS=no READLINE_PREFIX="$READLINE_PREFIX"
@@ -304,12 +310,28 @@ jobs:
           environment_variables: VERSION FINAL_ZIP_NAME
           run: |
             uname -a
+            # The test scripts are bash scripts (OpenBSD has no /bin/bash: it is
+            # a package, and `make test` runs them as `bash script`) and call
+            # timeout(1), which OpenBSD lacks too (tests/shim/ stands in).
+            # Each package is installed on its own: one name pkgman cannot
+            # resolve makes it install none of them.
             if [ "$(uname -s)" = OpenBSD ]; then
-              doas pkg_add -I gmake zip python3 readline || sudo pkg_add -I gmake zip python3 readline
+              for p in gmake zip python3 readline bash; do
+                doas pkg_add -I $p || sudo pkg_add -I $p || echo "::warning::could not install $p"
+              done
               RL="READLINE_PREFIX=/usr/local"
             else
-              pkgman install -y gcc make zip readline_devel python3 || true
+              for p in gcc make zip readline_devel python3 bash; do
+                pkgman install -y $p || echo "::warning::pkgman could not install $p"
+              done
+              # the package behind python3 carries a version in its name
+              command -v python3 >/dev/null 2>&1 || pkgman install -y cmd:python3 || echo "::warning::no python3"
+              # say where readline's header went, and use that folder if the
+              # compiler does not look there by itself
+              RLH=$(find /system/develop /boot/system/develop -path '*readline/readline.h' 2>/dev/null | head -n 1)
+              echo "readline header: ${RLH:-NOT FOUND}"
               RL=
+              if [ -n "$RLH" ]; then RL="READLINE_INC=-I${RLH%/readline/readline.h}"; fi
             fi
             # GNU make is needed (OpenBSD: gmake, Haiku: make). Skip the
             # generated sources' tools: the committed gen/ is used.

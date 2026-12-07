@@ -1,5 +1,12 @@
 # Changelog
 
+## 20261207-release
+- **Fix: the release workflow built only the Linux zips.** The macOS jobs failed in `make test` (`timeout: command not found`: macOS has no `timeout(1)`, so all 22 checks of `tests/run_kbd_sync_tests.sh` failed), and that failed the whole run before the release job. `tests/shim/timeout` (a stand-in that uses `gtimeout` or python3; exit statuses as GNU's, 124 on a time-out) is put on the `PATH` by `make test` only when no `timeout` is found, so a real one always wins. Checked here with `timeout` hidden: all six suites pass.
+- **Fix: `make test` on OpenBSD** failed at once (`gmake: tests/run_kbd_sync_tests.sh: No such file or directory`): the scripts start with `#!/bin/bash` and OpenBSD has no `/bin/bash`. `make test` now runs them as `$(TESTSH) script` (`TESTSH=bash`, so a `bash` on the `PATH` is enough), and the OpenBSD job installs the `bash` package.
+- **Fix: the Windows (MSYS2) job** stopped in its first step with `msys2: command not found`: the job's default shell is `msys2 {0}`, which exists only after "Setup MSYS2", and "Name the Package" runs before it. That step now says `shell: bash`.
+- **Haiku job:** the packages were installed in one `pkgman install ... || true`, so one name that did not resolve left `readline_devel` uninstalled and the build stopped at `readline/readline.h: No such file or directory`. Each package is installed on its own now (a failure is a warning that names it), the job prints where the readline header went, and `make` takes `READLINE_INC=` / `READLINE_LIB=` for a readline outside the compiler's search path (the job passes the header's folder). Not run on Haiku here: if the job still fails, its log now says why.
+- No change to the simulator itself.
+
 ## 20261205-dev
 - **Fix: in `-L lua`, only `/B` and `/s` read a memory word as a boxed Lua value** (`src/output.c: output_mem`), as the README says. Every format looked at the word's tag bits first, so a raw word that happens to look like a string pointing nowhere (`0x7FFFFFFF`) printed as `<invalid address>` with `d`, `print` or `x`. It is now shown as it is. Found by v32lua's unit test `special/21_ioport_literal_words`. Tests: 3 new checks in `tests/run_cli_tests.sh` (now 203).
 
