@@ -429,6 +429,7 @@ extern int8_t   *v32trace_out;
 extern int8_t   *v32trace_meta_file;
 extern int8_t   *v32trace_label_file;
 extern uint8_t   v32trace_norestart;
+extern uint8_t   v32trace_continue;
 extern uint8_t   v32trace_on;
 void      update_frame   (void);                              // updating FrameCounter
 uint32_t  word2int       (word_t *);

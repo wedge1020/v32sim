@@ -202,6 +202,7 @@ Les fichiers de sortie (captures d'écran, vidages, états sauvegardés, statist
 | `--v32trace=PREFIX` | Enregistreur V32TRACE ([V32TRACE-SPEC.md](V32TRACE-SPEC.md) 2.3) : lit `<cart>.v32trace.meta` et les étiquettes, écrit `PREFIX.traps.txt`, `.blocks.txt`, `.trace.txt`. La cartouche redémarre après une trappe. Une ligne `inputclock ADDR` du meta (spec 2.3) ajoute `V32_INPUT_CLOCK=` (les boutons indexés par l'horloge de trames du guest) et des champs `clock=` ; `[perf]` et chaque tronçon de marqueurs reçoivent une ligne `load:`. |
 | `--v32trace-meta=FILE`, `--v32trace-labels=FILE` | Désignent ces fichiers quand ils ne sont pas à côté de la cartouche. |
 | `--v32trace-norestart` | Reste dans la trappe. |
+| `--v32trace-continue` | Avec un `skiptrap LABEL` dans le meta : continue aussitôt après une trappe (reprend à LABEL, p. ex. pour sauter l'instruction guest piégée et réentrer dans le dispatch), au lieu de retenir l'écran de trappe et de redémarrer, ainsi une session enregistre plusieurs trappes successives. Sans ligne `skiptrap`, cela ne change rien. |
 
 ## Environnement
 

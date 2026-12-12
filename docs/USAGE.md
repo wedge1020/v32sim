@@ -199,6 +199,7 @@ Output files (screenshots, dumps, saved state, statistics, profiles, traces and 
 | `--v32trace=PREFIX` | V32TRACE recorder ([V32TRACE-SPEC.md](V32TRACE-SPEC.md) 2.3): reads `<cart>.v32trace.meta` and labels, writes `PREFIX.traps.txt`, `.blocks.txt`, `.trace.txt`. The cartridge restarts after a trap. A meta line `inputclock ADDR` (spec 2.3) adds `V32_INPUT_CLOCK=` (the buttons keyed by the guest's frame clock) and `clock=` fields; `[perf]` and every marker stretch get a `load:` line. |
 | `--v32trace-meta=FILE`, `--v32trace-labels=FILE` | Name those files when they are not beside the cartridge. |
 | `--v32trace-norestart` | Stay in the trap. |
+| `--v32trace-continue` | With a meta `skiptrap LABEL`: go on past a trap at once (resume at LABEL, e.g. to skip the trapped guest instruction and re-enter dispatch) instead of holding the trap screen and restarting, so one session records many successive traps. Without a `skiptrap` line this changes nothing. |
 
 ## Environment
 

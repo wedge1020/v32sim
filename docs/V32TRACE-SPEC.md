@@ -93,8 +93,9 @@ more than one reason to trap. It MUST keep NAMEs stable between versions, becaus
 | directive | meaning |
 |---|---|
 | `resume [LABEL]` | the cartridge MAY be restarted after a trap (section 4.1). With no LABEL it restarts at the cartridge's first instruction; with LABEL at that label |
+| `skiptrap LABEL` | (2.3) with a recorder's "continue past a trap" enabled (`v32sim --v32trace-continue`), after a trap execution resumes at LABEL instead of the trap screen being held and the cartridge restarted: the translator's routine at LABEL skips the trapped guest instruction (the trap's captures still name it) and re-enters the guest dispatch, so one session can meet many successive traps. Registers are NOT cleared on this resume |
 
-Without `resume` a recorder MUST NOT restart the cartridge.
+Without `resume` a recorder MUST NOT restart the cartridge. Without `skiptrap` a recorder MUST NOT continue past a trap (it restarts or stays, as without the line).
 
 ### 3.7 Per-frame measurement
 
@@ -172,6 +173,12 @@ A **hit** is a trap or an event. A recorder records at most 64 distinct hits per
   start code MUST be able to run again over a used machine.
 - **Give-up.** If the same trap (by identity) comes back three times in a row, the recorder stops restarting for the rest of the session and notes it.
   A session that restarts therefore ends when the player ends it or the cartridge keeps failing in the same place.
+- **Continue past a trap.** With `skiptrap LABEL` in the meta and the recorder's continue option on (`v32sim --v32trace-continue`), a trap is recorded as
+  usual but the cartridge is NOT held in the trap screen nor restarted: at the next frame boundary the recorder sets the instruction pointer to LABEL
+  (registers, RAM, GPU and SPU are kept as they are, so the routine at LABEL still sees the trap state) and the session goes on. The trap line in
+  `traps.txt` and the report are the same as for a restarted trap; the report's `[events]` gets a `cartridge continued past the trap (continue N)` line
+  per continue, the `traps.txt` header gets ` continues=N` (only when N > 0), and the report notes the total. The same give-up rule applies: the same
+  trap three times in a row stops the continuing for the rest of the session. Without `skiptrap`, `--v32trace-continue` changes nothing (a note says so).
 - A restart does not end the session and does not start a new file; a console reset or power cycle does.
 
 ### 4.2 traps.txt
