@@ -65,6 +65,7 @@ void  process_args (int32_t  argc, int8_t **argv)
        { "v32trace-meta",  required_argument, 0, 41  },
        { "v32trace-labels",required_argument, 0, 42  },
        { "v32trace-norestart", no_argument,   0, 43  },
+       { "v32trace-continue", no_argument,    0, 225 },
        { "frame-stats",    required_argument, 0, 44  },
        { "frame-stats-skip", required_argument, 0, 45 },
        { "input",          required_argument, 0, 46  },
@@ -495,6 +496,10 @@ void  process_args (int32_t  argc, int8_t **argv)
 
             case 43: // v32trace-norestart
                 v32trace_norestart = TRUE;
+                break;
+
+            case 225: // v32trace-continue
+                v32trace_continue = TRUE;
                 break;
 
             case 39: // symbol-file

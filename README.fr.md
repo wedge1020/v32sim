@@ -328,7 +328,8 @@ Mandatory arguments to long options are mandatory for short options too.
                            (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1
      --v32trace=PREFIX     V32TRACE (spec 2.1): read the translator's <cart>.v32trace.meta and labels, watch its trap
                            routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the
-                           cartridge restarts (--v32trace-norestart: stay in the trap); --v32trace-meta=FILE and
+                           cartridge restarts (--v32trace-norestart: stay in the trap; --v32trace-continue with a meta
+                           `skiptrap LABEL`: go on past the trap at once instead); --v32trace-meta=FILE and
                            --v32trace-labels=FILE name the files when they are not beside the cartridge
      --fixed-cycles        reads of TIM_CycleCounter return 0 (programs seeding from it repeat)
      --symbol-file=FILE    also read data symbols from FILE (v32cc's NAME.asm.sym format); the ones
@@ -1018,7 +1019,9 @@ ces fichiers, de sorte qu'une boucle compiler-exécuter-corriger n'a pas besoin 
 
 Après une trappe la cartouche est redémarrée 60 images plus tard (registres et pile réinitialisés, saut au début de la cartouche ou à l'étiquette `resume` du fichier meta ;
 la RAM, le GPU et le SPU sont conservés) de sorte qu'une exécution puisse rencontrer plusieurs lacunes ; la même trappe trois fois de suite l'arrête.
-`--v32trace-norestart` garde la cartouche dans la trappe. Un fichier meta fait pour une autre compilation de la cartouche (`words` ou `fnv1a`
+`--v32trace-norestart` garde la cartouche dans la trappe. Avec `--v32trace-continue` et un `skiptrap LABEL` dans le meta, la cartouche
+continue aussitôt après la trappe (reprend à LABEL, p. ex. une routine qui saute l'instruction guest piégée et réentre dans le dispatch),
+ainsi une session peut enregistrer plusieurs trappes successives. Un fichier meta fait pour une autre compilation de la cartouche (`words` ou `fnv1a`
 diffèrent) est ignoré avec une note sur stderr.
 
 v32sim écrit aussi le rapport lisible de l'enregistreur, `PREFIX.trace.txt` (spécification 4.3), dans la disposition de l'enregistreur du DesktopEmulator : `[events]`

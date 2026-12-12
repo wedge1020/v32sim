@@ -304,9 +304,10 @@ Mandatory arguments to long options are mandatory for short options too.
                            cart's .asm (found beside it) or from PROG.asm
      --expect-reach LABELS exit 0 with EXPECT REACHED <label> frame=N ip=0x.. when the CPU reaches one of the labels
                            (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1
-     --v32trace=PREFIX     V32TRACE (spec 2.1): read the translator's <cart>.v32trace.meta and labels, watch its trap
+     --v32trace=PREFIX     V32TRACE (spec 2.3): read the translator's <cart>.v32trace.meta and labels, watch its trap
                            routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the
-                           cartridge restarts (--v32trace-norestart: stay in the trap); --v32trace-meta=FILE and
+                           cartridge restarts (--v32trace-norestart: stay in the trap; --v32trace-continue with a meta
+                           `skiptrap LABEL`: go on past the trap at once instead); --v32trace-meta=FILE and
                            --v32trace-labels=FILE name the files when they are not beside the cartridge
      --fixed-cycles        reads of TIM_CycleCounter return 0 (programs seeding from it repeat)
      --symbol-file=FILE    also read data symbols from FILE (v32cc's NAME.asm.sym format); the ones
@@ -993,7 +994,9 @@ those files, so a build-run-fix loop needs no emulator window (GBtoV32's `make t
 
 After a trap the cartridge is restarted 60 frames later (registers and stack reset, jump to the cartridge start or the meta file's
 `resume` label; RAM, GPU and SPU are kept) so one run can meet several gaps; the same trap three times in a row stops this.
-`--v32trace-norestart` keeps the cartridge in the trap. A meta file made for another build of the cartridge (`words` or `fnv1a`
+`--v32trace-norestart` keeps the cartridge in the trap. With `--v32trace-continue` and a meta `skiptrap LABEL` the cartridge instead
+goes on past the trap at once (resume at LABEL, e.g. a routine that skips the trapped guest instruction and re-enters dispatch),
+so one session can record many successive traps. A meta file made for another build of the cartridge (`words` or `fnv1a`
 differ) is ignored with a note on stderr.
 
 v32sim also writes the recorder's human report, `PREFIX.trace.txt` (spec 4.3), in the DesktopEmulator recorder's layout: `[events]`

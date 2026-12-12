@@ -202,6 +202,7 @@ Los archivos de salida (capturas de pantalla, volcados, estados guardados, estad
 | `--v32trace=PREFIJO` | Registrador V32TRACE ([V32TRACE-SPEC.md](V32TRACE-SPEC.md) 2.3): lee `<cart>.v32trace.meta` y las etiquetas, escribe `PREFIJO.traps.txt`, `.blocks.txt`, `.trace.txt`. El cartucho se reinicia tras una trampa. Una línea `inputclock ADDR` del meta (spec 2.3) añade `V32_INPUT_CLOCK=` (los botones indexados por el reloj de fotogramas del guest) y campos `clock=`; `[perf]` y cada tramo de marcadores reciben una línea `load:`. |
 | `--v32trace-meta=ARCHIVO`, `--v32trace-labels=ARCHIVO` | Nombran esos archivos cuando no están junto al cartucho. |
 | `--v32trace-norestart` | Permanece en la trampa. |
+| `--v32trace-continue` | Con un `skiptrap LABEL` en el meta: continúa pasado la trampa de inmediato (reanuda en LABEL, p. ej. para saltar la instrucción guest atrapada y reentrar al dispatch), en vez de retener la pantalla de trampa y reiniciar, así una sesión registra varias trampas sucesivas. Sin una línea `skiptrap` no cambia nada. |
 
 ## Entorno
 

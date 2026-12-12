@@ -20,7 +20,11 @@
 // reads either. When the meta has `resume` (spec 3.6: without it a recorder MUST NOT
 // restart), after a trap the cartridge is restarted from its entry point (or the resume
 // label) once the trap screen has been up for 60 frames (--v32trace-norestart turns this
-// off), so one unattended run can meet several gaps. `mark [NOTE]` drops a marker (F8 in the recorder),
+// off), so one unattended run can meet several gaps.  With --v32trace-continue and a meta
+// `skiptrap LABEL`, a trap is instead continued past at once: execution resumes at LABEL
+// (the translator's routine there skips the trapped guest instruction and re-enters the guest
+// dispatch), so one session can scoop up many successive traps. `mark [NOTE]` drops a marker
+// (F8 in the recorder),
 // `series NAME ADDR` lines of the meta are sampled every frame, and [host] uses the
 // recorder's quad / video-batch model (gpu.c); host milliseconds are absent, as in the
 // recorder's headless runs.
@@ -48,6 +52,7 @@ int8_t   *v32trace_out        = NULL;       // --v32trace=PREFIX
 int8_t   *v32trace_meta_file  = NULL;       // --v32trace-meta=FILE
 int8_t   *v32trace_label_file = NULL;       // --v32trace-labels=FILE
 uint8_t   v32trace_norestart  = FALSE;      // --v32trace-norestart
+uint8_t   v32trace_continue  = FALSE;      // --v32trace-continue: go on past a trap (meta `skiptrap LABEL`) instead of restarting
 uint8_t   v32trace_on         = FALSE;
 
 typedef struct { char name[64]; uint32_t addr; uint32_t count; int reg; int ireg; uint32_t mask; int vol; }  cap_t;
@@ -86,6 +91,9 @@ static kind_t    kinds[VT_MAX_KINDS];   static int nkinds = 0;
 static int       have_resume = 0, have_words = 0, have_hash = 0;
 static char      resume_label[192];
 static uint32_t  resume_off = 0, meta_words = 0, meta_hash = 0;
+static int       have_skiptrap = 0;                          // meta `skiptrap LABEL`: where --v32trace-continue resumes
+static char      skiptrap_label[192];
+static uint32_t  skiptrap_off = 0xFFFFFFFF;
 
 static lab_t    *vlab = NULL;           static int nlabs = 0;
 static uint32_t  cart_words = 0, cart_hash = 0;
@@ -94,7 +102,7 @@ static uint32_t *watch  = NULL;         // bit per cart word
 static uint32_t  watch_off[VT_MAX_SPECS];
 
 static hit_t     hits[VT_MAX_HITS];     static int nhits = 0;
-static uint32_t  dropped = 0, restarts = 0;
+static uint32_t  dropped = 0, restarts = 0, continues = 0;
 static int       trapped = 0, held = 0, gave_up = 0, repeat_run = 0;
 static char      last_key[1024];
 static int32_t   cartframe = -1;        // -1: the cartridge has not run yet
@@ -210,6 +218,7 @@ static void  parse_meta (FILE *f)
             if ((end != NULL) && (end != a) && (*end == 0))  { have_clock = 1; clock_addr = (uint32_t) v; }
         }
         else if (0 == strcmp (key, "resume"))  { have_resume = 1; snprintf (resume_label, sizeof resume_label, "%s", a); }
+        else if ((0 == strcmp (key, "skiptrap")) && (a[0]))  { have_skiptrap = 1; snprintf (skiptrap_label, sizeof skiptrap_label, "%s", a); }
         else if ((0 == strcmp (key, "block")) && (a[0]) && (npats < VT_MAX_PATS))
         {
             pat_t *p = pats + npats;
@@ -453,6 +462,16 @@ void  v32trace_init (void)
 
         for (k = 0; k < nlabs; k = k + 1)  if (0 == strcmp (vlab[k].name, resume_label))  resume_off = vlab[k].off;
     }
+    if ((have_skiptrap) && (skiptrap_label[0]))
+    {
+        int  k;
+
+        for (k = 0; k < nlabs; k = k + 1)  if (0 == strcmp (vlab[k].name, skiptrap_label))  skiptrap_off = vlab[k].off;
+        if (skiptrap_off == 0xFFFFFFFF)
+            vt_note ("label %s (meta skiptrap) is not in the labels file: --v32trace-continue cannot resume there", skiptrap_label);
+    }
+    else if (v32trace_continue)
+        vt_note ("--v32trace-continue without a meta `skiptrap LABEL`: restarting after traps as usual");
     v32trace_on = (nspecs > 0) ? TRUE : FALSE;
     {
         time_t     now = time (NULL);
@@ -733,7 +752,29 @@ void  v32trace_frame (void)
     int  i;
 
     if (cartframe >= 0)  cartframe = cartframe + 1;
-    if ((!trapped) || (!have_resume) || (v32trace_norestart) || (gave_up))  return;   // spec 3.6: no `resume`, no restart
+    if (!trapped)  return;
+    if ((v32trace_continue) && (have_skiptrap) && (skiptrap_label[0]) && (skiptrap_off != 0xFFFFFFFF) && (!gave_up))
+    {
+        // --v32trace-continue with a meta `skiptrap LABEL`: go on past the trap at once, instead of
+        // holding the trap screen and restarting from `resume`.  The registers are NOT cleared: the
+        // translator's routine at the skiptrap label needs the trap state (e.g. the trapped guest pc).
+        if (repeat_run >= 2)
+        {
+            gave_up = 1;
+            vt_note ("the same trap came back three times in a row: not continuing past it again");
+            add_event (cartframe - 1, "the same trap came back three times in a row: not continuing past it again (play on from a new reset to see more)");
+            return;
+        }
+        REG(IP) = (int32_t) (0x20000000 + skiptrap_off);
+        rom_offset = (uint32_t) REG(IP);       // the run loop fetches from rom_offset; the WAIT being processed must not step it on
+        branchflag = TRUE;
+        trapped   = 0;
+        have_prev = 0;
+        continues = continues + 1;
+        add_event (cartframe - 1, "cartridge continued past the trap (continue %u)", continues);
+        return;
+    }
+    if ((!have_resume) || (v32trace_norestart) || (gave_up))  return;   // spec 3.6: no `resume`, no restart
     held = held + 1;
     if (held < VT_HOLD_FRAMES)  return;
     if (repeat_run >= 2)
@@ -838,7 +879,9 @@ static void  write_files (void)
         {
             const char *slash = strrchr ((char *) cartfile, '/');
 
-            fprintf (f, "# V32TRACE-traps 2 cart=%s fnv1a=%08X restarts=%u\n", slash ? slash + 1 : (char *) cartfile, cart_hash, restarts);
+            fprintf (f, "# V32TRACE-traps 2 cart=%s fnv1a=%08X restarts=%u", slash ? slash + 1 : (char *) cartfile, cart_hash, restarts);
+            if (continues)  fprintf (f, " continues=%u", continues);   // only with --v32trace-continue: additive field
+            fprintf (f, "\n");
             for (i = 0; i < nhits; i = i + 1)
             {
                 hit_t *h = hits + i;
@@ -1413,6 +1456,9 @@ static void  write_report (void)
     if ((restarts) || (trapped && have_resume && !v32trace_norestart))
         fprintf (f, "the cartridge was restarted %u time%s after traps; frames spent in trap routines are left out of [perf], [host] and the hot spots\n",
                  restarts, restarts == 1 ? "" : "s");
+    if (continues)
+        fprintf (f, "the cartridge continued past a trap %u time%s (--v32trace-continue, meta skiptrap %s); frames spent in trap routines are left out of [perf], [host] and the hot spots\n",
+                 continues, continues == 1 ? "" : "s", skiptrap_label);
 
     fprintf (f, "\n[input]\n");
     fprintf (f, "# gamepad 1, cart frames 0-%d. Replay with: v32sim --input=@this_file --max-frames=%d (+ the BIOS logo) cart.v32\n", (cf > 0) ? cf - 1 : 0, cf);

@@ -156,14 +156,15 @@ check: $(BIN)
 
 # tests that need no toolchain (the cartridges are written by tests/kbd_probe.py): v32kbd delivery and --kbd-sync, --warn-halt, regex: patterns;
 # the command line, help texts and exit statuses (run_cli_tests.sh); the built-in v32dev server: V32DEV_SERVER/V32DEV_CHn, serial:tcp,
-# SPEC parsing, `dev format` types (run_v32dev_server_tests.sh); the bundled BIOS bios/StubBios.v32 (run_stubbios_tests.sh); frames that miss WAIT are shown as the tick left them (run_present_tests.sh); V32TRACE `inputclock` and the `load:` line (run_v32trace_clock.sh, needs an assembler, else skipped)
+# SPEC parsing, `dev format` types (run_v32dev_server_tests.sh); the bundled BIOS bios/StubBios.v32 (run_stubbios_tests.sh); frames that miss WAIT are shown as the tick left them (run_present_tests.sh); V32TRACE `inputclock` and the `load:` line (run_v32trace_clock.sh, needs an assembler, else skipped); V32TRACE
+# --v32trace-continue / meta `skiptrap` (run_v32trace_continue.sh, no toolchain needed)
 # The scripts are bash scripts, run as `$(TESTSH) script` so that a host without /bin/bash (OpenBSD, Haiku: bash is a package) works
 # once bash is installed, and they call timeout(1), which macOS and the BSDs lack: tests/shim/ holds a stand-in that goes on the
 # PATH only when no timeout is found. make test TESTSH=/path/to/bash picks another bash.
 TESTSH ?= bash
 TESTENV = if ! command -v timeout >/dev/null 2>&1; then PATH="$(CURDIR)/tests/shim:$$PATH"; export PATH; fi
 test: $(BIN)
-	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32dev_server_tests; do \
+	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32trace_continue v32dev_server_tests; do \
 	    echo "$(TESTSH) tests/run_$$t.sh"; $(TESTSH) tests/run_$$t.sh; done
 
 # tests of the consolidated tools (needs V32TC, V32BIOS; ORACLE for the comparisons with the stock console logic)

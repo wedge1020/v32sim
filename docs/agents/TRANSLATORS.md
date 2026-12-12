@@ -15,7 +15,9 @@ writes `PREFIX.traps.txt` (one `TRAP`/`EVENT` line per distinct hit: `cartframe`
 and from 2.1 `segstart=` and `input=`, the gamepad history that leads back to the hit) and `PREFIX.blocks.txt` (instructions per
 guest block); at the end of a session (and while it runs) also `PREFIX.trace.txt`, the human report (events, the session's
 `V32_INPUT=` line, CPU load, host cost, series, hot spots, markers); v32sim writes the same report, line for line. The translator's **consumer** tools (`gapfill.py`, `trace2input.py`, `profmerge.py`) turn traps into profile roots and
-rebuild. After a trap the recorder restarts the cartridge (60 frames later) so one run meets several gaps.
+rebuild. After a trap the recorder restarts the cartridge (60 frames later) so one run meets several gaps; with a meta
+`skiptrap LABEL` and `v32sim --v32trace-continue` it instead resumes at LABEL at once (the routine there skips the trapped
+guest instruction and re-enters dispatch), so one session can record many successive traps.
 
 ## With v32sim
 

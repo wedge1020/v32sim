@@ -94,7 +94,10 @@ void  usage (int8_t *program)
     fprintf (stdout, "                           (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1\n");
     fprintf (stdout, "     --v32trace=PREFIX     V32TRACE (spec 2.3): read the translator's <cart>.v32trace.meta and labels, watch its trap\n");
     fprintf (stdout, "                           routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the\n");
-    fprintf (stdout, "                           cartridge restarts (--v32trace-norestart: stay in the trap); --v32trace-meta=FILE and\n");
+    fprintf (stdout, "                           cartridge restarts (--v32trace-norestart: stay in the trap); with --v32trace-continue and a meta\n");
+    fprintf (stdout, "                           `skiptrap LABEL` it instead goes on past the trap at once (resume at LABEL, e.g. to skip the\n");
+    fprintf (stdout, "                           trapped guest instruction and re-enter dispatch), so one session can meet many traps;\n");
+    fprintf (stdout, "                           --v32trace-meta=FILE and\n");
     fprintf (stdout, "                           --v32trace-labels=FILE name the files when they are not beside the cartridge;\n");
     fprintf (stdout, "                           meta `inputclock ADDR` adds V32_INPUT_CLOCK (the buttons keyed by the guest's frame clock) and clock=\n");
     fprintf (stdout, "                           fields to the report; the report's [perf] and marker stretches get a `load:` line (CPU and GPU %%)\n");
