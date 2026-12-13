@@ -93,7 +93,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "                           cart's .asm (found beside it) or from PROG.asm\n");
     fprintf (stdout, "     --expect-reach LABELS exit 0 with EXPECT REACHED <label> frame=N ip=0x.. when the CPU reaches one of the labels\n");
     fprintf (stdout, "                           (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1\n");
-    fprintf (stdout, "     --v32trace=PREFIX     V32TRACE (spec 2.3): read the translator's <cart>.v32trace.meta and labels, watch its trap\n");
+    fprintf (stdout, "     --v32trace=PREFIX     V32TRACE (spec 2.4): read the translator's <cart>.v32trace.meta and labels, watch its trap\n");
     fprintf (stdout, "                           routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the\n");
     fprintf (stdout, "                           cartridge restarts (--v32trace-norestart: stay in the trap); with --v32trace-continue and a meta\n");
     fprintf (stdout, "                           `skiptrap LABEL` it instead goes on past the trap at once (resume at LABEL, e.g. to skip the\n");

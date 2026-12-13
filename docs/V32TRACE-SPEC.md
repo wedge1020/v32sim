@@ -1,4 +1,4 @@
-# V32TRACE SPEC, version 2.3
+# V32TRACE SPEC, version 2.4
 
 A translator-neutral interface between a Vircon32 cartridge built by an `XtoV32` trans-assembler and the tools that run it: the
 Vircon32 DesktopEmulator's trace recorder and the `v32sim` simulator. A translator that follows this spec gets, from the same patched
@@ -7,7 +7,7 @@ session, guest-level hot spots, host cost measurements, and machine-readable out
 
 The key words MUST, SHOULD and MAY are used as in RFC 2119.
 
-Revisions 2.1, 2.2 and 2.3 are additive: a meta file keeps `format 2`, a file written for 2.0 is valid for every later revision, and a recorder
+Revisions 2.1, 2.2, 2.3 and 2.4 are additive: a meta file keeps `format 2`, a file written for 2.0 is valid for every later revision, and a recorder
 that stops at an older revision ignores what it does not know (unknown meta keywords, unknown `traps.txt` fields, unknown report lines).
 
 ## 1. Roles
@@ -219,7 +219,7 @@ errors, markers), `[input]` (a `V32_INPUT=` script for gamepad 1 over the whole 
 its WAIT, from 2.3 the `load:` line, expensive frames, timeline), `[host]` (quads and video-queue flushes per frame, host milliseconds per frame, catch-up frames; the cost the stock
 emulator pays), series, `[hot spots]` (instructions per label and per guest block, whole session and per marker stretch). A marker's note carries the plain
 captures at that moment: `[NAME=hex]`. The layout of the human report is NOT part of this spec: consumers MUST use `traps.txt` and `blocks.txt`, except for the lines this section names below, which are
-the interface of the revision that introduced them (`V32_INPUT=`, `V32_INPUT2=`, `# restarts at cart frames:`, `V32_INPUT_CLOCK=`, `# inputclock reset at cart frame N`, the `load:` line, `clock=`).
+the interface of the revision that introduced them (`V32_INPUT=`, `V32_INPUT2=`, `# restarts at cart frames:`, `V32_INPUT_CLOCK=`, `# inputclock reset at cart frame N`, the `load:` line, `clock=`, the `dropped frame runs` line).
 
 #### `V32_INPUT_CLOCK` (2.3, with `inputclock`)
 
@@ -273,6 +273,24 @@ Written in `[perf]`, right after the line that ends with `average GPU load N%`, 
   percent: the share of the frame's GPU pixel budget (9 * 640 * 360 pixels per frame) the cartridge used, 0 or more (the recorders limit it to 255). The DesktopEmulator takes it
   from the console's GPU load of the frame, v32sim from the GPU's remaining pixels at the end of the frame; they are two models, so compare numbers of one recorder.
 
+#### `dropped frame runs` line (2.4)
+
+```
+dropped frame runs (3): 0-0 40-41 115-118
+```
+
+Written in `[perf]` when at least one cart frame (of the frames `[perf]` counts) missed its WAIT: `(N)` is the number of runs, then every run as ` FIRST-LAST`
+(cart frames, first and last of a maximal series of dropped frames), in order. From 2.4 the line lists **all N runs**; recorders before 2.4 stopped after 20
+and ended the line with ` ...`, so a consumer MUST treat a line with fewer than N runs, or with `...`, as incomplete. No line, and `dropped frames): 0;` in the
+line before it, means no frame dropped.
+
+Why it is interface: a dropped cart frame runs no guest frame end, so a translator whose cartridge reads the gamepad once per guest frame, after its WAIT,
+cannot map cart frames to guest frames without the list (a long session drifts by thousands of frames). With it the map is exact: when the cartridge reads
+the pads at the start of the cart frame after each WAIT, guest frame 0 reads them at the run's first cart frame and guest frame k at the cart frame after
+the k-th cart frame that did not drop; a button held in a cart frame without a read is not seen. `V32_INPUT_CLOCK` (2.3) gives the same map without the list,
+except that a press starting in a cart frame without a read is keyed to the guest frame before (the clock is sampled once per cart frame and cannot say whether
+the read in it came first): one guest frame early, enough to send a menu-driven game elsewhere.
+
 ## 5. Conformance
 
 A translator conforms when:
@@ -313,8 +331,8 @@ then `tools/profmerge.py`). What the human did to reach a trap is thereby replay
 
 | implementation | supports |
 |---|---|
-| DesktopEmulator patch (`V32Trace`) | everything in this spec except revision 2.2 (`input2`, gamepad 2); revision 2.3 (`inputclock`, `clock=`, `load:`) is a mirror of v32sim's; run headless on the stock console logic it writes the same `V32_INPUT_CLOCK`, `clock=` and `load:` lines as v32sim (the emulator binary itself with its window was not run) |
-| `v32sim --v32trace=PREFIX` (`--v32trace-meta=FILE`, `--v32trace-labels=FILE`, `--v32trace-norestart`) | traps, events, restart, identity check, `traps.txt`, `blocks.txt`, `segstart=`/`input=` (`--input=SCRIPT` replays), `series`, markers (`mark`), the human report `PREFIX.trace.txt` (`--input=@FILE` replays its `V32_INPUT=` line) and the host cost (by the patch's model). On the gap ROM the three session files equal the DesktopEmulator recorder's. `input2=` (2.2) when gamepad 2 was used. `inputclock`, `V32_INPUT_CLOCK`, `clock=` and the `load:` line (2.3). The simulator is not cycle-exact: trust the guest address first; the frame number matched the console's on the gap ROM |
+| DesktopEmulator patch (`V32Trace`) | everything in this spec except revision 2.2 (`input2`, gamepad 2) and, until the patch takes the one-line change of SNEStoV32's `emulator/emulator-v32trace.patch` (the 20-run cut in the `dropped frame runs` loop removed), revision 2.4; revision 2.3 (`inputclock`, `clock=`, `load:`) is a mirror of v32sim's; run headless on the stock console logic it writes the same `V32_INPUT_CLOCK`, `clock=` and `load:` lines as v32sim (the emulator binary itself with its window was not run) |
+| `v32sim --v32trace=PREFIX` (`--v32trace-meta=FILE`, `--v32trace-labels=FILE`, `--v32trace-norestart`) | traps, events, restart, identity check, `traps.txt`, `blocks.txt`, `segstart=`/`input=` (`--input=SCRIPT` replays), `series`, markers (`mark`), the human report `PREFIX.trace.txt` (`--input=@FILE` replays its `V32_INPUT=` line) and the host cost (by the patch's model). On the gap ROM the three session files equal the DesktopEmulator recorder's. `input2=` (2.2) when gamepad 2 was used. `inputclock`, `V32_INPUT_CLOCK`, `clock=` and the `load:` line (2.3). The complete `dropped frame runs` line (2.4). The simulator is not cycle-exact: trust the guest address first; the frame number matched the console's on the gap ROM |
 
 ## 8. Relation to V32DBG
 
@@ -336,6 +354,9 @@ Naming hot spots by V32DBG line; a meta directive naming the guest button map an
 a recorder zeroes on restart.
 
 ## 11. Changes
+
+Version 2.4: the `dropped frame runs` line in `[perf]` lists every run (it stopped after 20 with ` ...`) and is part of the interface (section 4.3).
+Old files remain valid; a consumer recognises a cut line.
 
 Version 2.3: meta `inputclock ADDR` (section 3.7.1); `V32_INPUT_CLOCK=` and `# inputclock ...` comment lines in the report's `[input]`; `clock=` in `traps.txt` and on the
 `[events]` / `[markers]` lines of the report; the `load:` line in `[perf]` and in every marker stretch (section 4.3). Without `inputclock` the only difference from 2.2 is the

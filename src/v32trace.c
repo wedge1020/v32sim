@@ -1525,20 +1525,20 @@ static void  write_report (void)
             fprintf (f, "frames where the cartridge missed its WAIT (dropped frames): %u; frames with a CPU error: %u; average GPU load %llu%%\n",
                      overran, errs, (unsigned long long) (gsum / valid));
             load_summary (f, 0, cf - 1, "");                      // spec 2.3
+            for (i = 0; i < cf; i = i + 1)  if (vfr[i].flags & VF_OVERRAN)  { while ((i + 1 < cf) && (vfr[i + 1].flags & VF_OVERRAN))  i = i + 1;  runs = runs + 1; }
+            if (runs > 0)                                         // spec 2.4: every run, so a consumer can map cart frames to guest frames
             {
-                char  buf[1024] = "";
-
+                fprintf (f, "dropped frame runs (%d):", runs);
                 for (i = 0; i < cf; i = i + 1)
                 {
                     int32_t j = i;
 
                     if (!(vfr[i].flags & VF_OVERRAN))  continue;
                     while ((j + 1 < cf) && (vfr[j + 1].flags & VF_OVERRAN))  j = j + 1;
-                    if (runs < 20)  snprintf (buf + strlen (buf), sizeof buf - strlen (buf), " %d-%d", (int) i, (int) j);
-                    runs = runs + 1;
+                    fprintf (f, " %d-%d", (int) i, (int) j);
                     i = j;
                 }
-                if (runs > 0)  fprintf (f, "dropped frame runs (%d):%s%s\n", runs, buf, runs > 20 ? " ..." : "");
+                fprintf (f, "\n");
             }
             for (i = 0; i < cf; i = i + 1)                       // the 10 most expensive frames, ties by frame number
             {
