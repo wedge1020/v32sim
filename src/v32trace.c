@@ -1232,7 +1232,10 @@ static int  cmp_crun (const void *x, const void *y)
     return (p -> btn - q -> btn);
 }
 
-static void  show_input_clock (FILE *f, int32_t cf)
+// spec 2.5 (reads != 0): V32_INPUT_READS, the guest frames whose pad read fell inside a run when the inputclock word names the guest frame
+// of the latest pad read: FROM is the clock at the end of the cart frame before the run plus 1 (at the first frame of a segment, the clock
+// of that frame), TO the clock of the last frame; a run with FROM > TO had no read while the button was held and is left out
+static void  show_input_clock (FILE *f, int32_t cf, int reads)
 {
     crun_t  *runs = NULL;
     int      nruns = 0, room = 0, c, i, j, k, any = 0, ok = 1;
@@ -1253,8 +1256,12 @@ static void  show_input_clock (FILE *f, int32_t cf)
             if (((cut) || (!held)) && (start >= 0))        // the run [start, fr-1] ends here
             {
                 uint32_t  a = clocks[start], b = clocks[fr - 1];
+                uint64_t  a64 = a;
 
-                if ((last >= 0) && (runs[last].seg == seg) && ((uint64_t) a <= (uint64_t) runs[last].b + 1))
+                if ((reads) && (start > 0) && (!clock_reset_at (start)))  { a64 = (uint64_t) clocks[start - 1] + 1; a = (uint32_t) a64; }
+                if ((reads) && (a64 > (uint64_t) b))
+                    ;                                             // no pad read while it was held
+                else if ((last >= 0) && (runs[last].seg == seg) && ((uint64_t) a <= (uint64_t) runs[last].b + 1))
                 {
                     if (b > runs[last].b)  runs[last].b = b;
                 }
@@ -1487,7 +1494,11 @@ static void  write_report (void)
         for (fr = 1; fr < cf && fr < nvfr; fr = fr + 1)  if (clock_reset_at (fr))  fprintf (f, "# inputclock reset at cart frame %d\n", (int) fr);
         fprintf (f, "V32_INPUT_CLOCK=");
         for (i = 0; i < cf && i < npads; i = i + 1)  any = any | pads[i];
-        if ((cf > 0) && (any & 0x06FF))  show_input_clock (f, cf);
+        if ((cf > 0) && (any & 0x06FF))  show_input_clock (f, cf, 0);
+        fprintf (f, "\n");
+        fprintf (f, "# inputclock reads: the guest frames whose pad read fell while each button was held, if %X is the guest frame of the latest pad read (spec 2.5).\n", clock_addr);
+        fprintf (f, "V32_INPUT_READS=");                     // spec 2.5: FROM = the clock before the run + 1, runs without a read left out
+        if ((cf > 0) && (any & 0x06FF))  show_input_clock (f, cf, 1);
         fprintf (f, "\n");
     }
     if (pads2_used)                                          // spec 2.2: gamepad 2, replayed with --input-port=1

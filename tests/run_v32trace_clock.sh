@@ -1,5 +1,5 @@
 #!/bin/bash
-# tests/run_v32trace_clock.sh: V32TRACE spec 2.3 in --v32trace: `inputclock ADDR` (V32_INPUT_CLOCK, clock= fields) and the
+# tests/run_v32trace_clock.sh: V32TRACE spec 2.3 and 2.5 in --v32trace: `inputclock ADDR` (V32_INPUT_CLOCK, V32_INPUT_READS, clock= fields) and the
 # `load:` line of [perf] and of every marker stretch. Needs an assembler (v32as, else the stock `assemble`); the BIOS is the stub.
 #
 #   tests/run_v32trace_clock.sh [TOOLCHAIN_DIR]
@@ -19,7 +19,8 @@ check() { if [ "$2" = "$3" ]; then ok; else bad "$1: got '$2', want '$3'"; fi; }
 
 cp "$HERE/examples/trace_clock.asm" "$W/clk.asm"
 ( cd "$W" && $AS clk.asm -o clk.vbin $ASOPT >/dev/null 2>&1 && python3 -I "$HERE/mkcart.py" clk.vbin clk.v32 ) || { echo "cannot build the test cartridge"; exit 2; }
-awk -F, '/^F,/{printf "%s %s\n",$3,$2}' "$W/clk.vbin.sym" > "$W/clk.labels.txt"
+if [ -f "$W/clk.vbin.sym" ]; then awk -F, '/^F,/{printf "%s %s\n",$3,$2}' "$W/clk.vbin.sym" > "$W/clk.labels.txt"
+else awk -F, 'NF>=4{printf "%s %s\n",$1,$4}' "$W/clk.vbin.debug" > "$W/clk.labels.txt"; fi   # the stock assembler's -g file
 run() {   # run PREFIX COMMANDS: the cartridge with A@10-20 B@36-45 RIGHT+UP@50-52, driven by the commands (run N, mark NOTE, quit)
     printf '%s' "$2" | "$SIM" -q --fast -x -B "$BIOS" --input="A@10-20,B@36-45,RIGHT+UP@50-52" --v32trace="$W/$1" "$W/clk.v32" >/dev/null 2>&1
 }
@@ -47,10 +48,18 @@ t = open(sys.argv[1]).read()
 for f, c in re.findall(r'^frame (\d+): .* clock=(\d+)$', t, re.M):
     assert int(c) <= int(f) + 1 or int(f) >= 39, (f, c)
 PY
+# 2a. spec 2.5: V32_INPUT_READS, FROM = the clock of the cart frame before the run + 1 (the clock of the frame itself at a segment's start)
+check "V32_INPUT_READS" "$(grep '^V32_INPUT_READS=' "$W/b.trace.txt")" "V32_INPUT_READS=A@8-14,B@25-26,B@0-4,RIGHT+UP@8-9"
+grep -q '^# inputclock reads: .* if 100 is the guest frame of the latest pad read (spec 2.5)\.$' "$W/b.trace.txt" && ok || bad "no reads comment line"
+# one-frame presses: L falls in a cart frame where the clock stood still (no read), so READS leaves it out
+printf 'format 2\narch test\ntrap _trap\ninputclock 100\n' > "$W/clk.v32trace.meta"
+printf 'run 30\nquit\n' | "$SIM" -q --fast -x -B "$BIOS" --input="L@20,R@21,SELECT@22" --v32trace="$W/d" "$W/clk.v32" >/dev/null 2>&1
+check "V32_INPUT_CLOCK, one-frame presses" "$(grep '^V32_INPUT_CLOCK=' "$W/d.trace.txt")" "V32_INPUT_CLOCK=L@14-14,R@15-15,SELECT@16-16"
+check "V32_INPUT_READS leaves out a press without a read" "$(grep '^V32_INPUT_READS=' "$W/d.trace.txt")" "V32_INPUT_READS=R@15-15,SELECT@16-16"
 # 3. the load line also per marker stretch, two spaces in
 n=$(grep -c '^  load: cpu% min' "$W/b.trace.txt"); check "load lines per marker stretch" "$n" "3"
 # 4. without a V32_INPUT_CLOCK nothing else changes: the 2.2 report is the same apart from the clock lines
-sed -e 's/ clock=[0-9]*$//' -e '/^# inputclock/d' -e '/^V32_INPUT_CLOCK=/d' -e 3d "$W/b.trace.txt" > "$W/b.norm"
+sed -e 's/ clock=[0-9]*$//' -e '/^# inputclock/d' -e '/^V32_INPUT_CLOCK=/d' -e '/^V32_INPUT_READS=/d' -e 3d "$W/b.trace.txt" > "$W/b.norm"
 printf 'format 2\narch test\ntrap _trap\n' > "$W/clk.v32trace.meta"
 run c $'run 20\nmark here\nrun 30\nmark later\nrun 20\nquit\n'
 sed -e 3d "$W/c.trace.txt" > "$W/c.norm"
