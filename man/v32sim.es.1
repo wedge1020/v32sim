@@ -1,4 +1,4 @@
-.TH V32SIM 1 "diciembre de 2026" "v32sim 20261212-dev" "Comandos de usuario"
+.TH V32SIM 1 "diciembre de 2026" "v32sim 20261213-dev" "Comandos de usuario"
 .SH NOMBRE
 v32sim \- simulador sin interfaz y depurador paso a paso para la consola de fantas\('ia Vircon32
 .SH SINOPSIS
@@ -185,7 +185,13 @@ y
 .B continue
 act\('uan; con
 .B \-r
-se ejecutan una vez al inicio.
+las l\('ineas hasta la primera que deja seguir al programa
+.RB ( continue ,
+.BR "run N" ,
+.BR until ,
+.BR step ,
+.BR next )
+se ejecutan al inicio, y el resto se lee cada vez que la ejecuci\('on se detiene, como en el indicador.
 .TP
 .BR \-e ", " \-\-errorcheck
 Comprobaci\('on de errores en tiempo de ejecuci\('on.
@@ -311,6 +317,9 @@ palabras de RAM (con signo, una por l\('inea) desde
 hexadecimal, o una etiqueta (probada tambi\('en como
 .BR global_ NOMBRE );
 por defecto el inicio de la RAM.
+Se puede repetir: cada
+.B \-\-dump
+se imprime en el orden dado (hasta 64).
 .TP
 .B \-\-console
 Imprime la pantalla de texto con la fuente de la BIOS cuando termina la

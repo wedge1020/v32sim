@@ -52,7 +52,8 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console\n");
     fprintf (stdout, "     --console             print the BIOS-font text screen when the run ends\n");
     fprintf (stdout, "     --dump=N[@ADDR]       (or ADDR:N) after the run print N RAM words (signed, one per line) from ADDR\n");
-    fprintf (stdout, "                           (hex, or a label; NAME also tries global_NAME), default RAM start\n");
+    fprintf (stdout, "                           (hex, or a label; NAME also tries global_NAME), default RAM start;\n");
+    fprintf (stdout, "                           repeatable: each --dump prints in the order given\n");
     fprintf (stdout, "     --profile-out=FILE    when the run ends write how many times each instruction address was\n");
     fprintf (stdout, "                           executed (needs no prompt and no -p); debug labels add a third column\n");
     fprintf (stdout, "     --profile-format=FMT  text (default) or bin (V32PROF1 header, then LE32 address,count pairs)\n");

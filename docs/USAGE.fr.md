@@ -108,7 +108,7 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 |---|---|
 | `-b, --break=OFFSET\|LABEL\|FILE:LINE` | Pose un point d'arrêt (répétable), comme le fait la commande `break` une fois les fichiers de débogage chargés. Un nom qui est une étiquette (ou une fonction) connue désigne cette étiquette même s'il est aussi un nombre hexadécimal (`add`, `face`, `dead` ; écrivez `0xdead` pour l'adresse) ; sinon la valeur est un OFFSET hexadécimal, avec ou sans `0x`. `FILE:LINE` demande des informations de ligne. Une valeur qui n'est rien de tout cela est signalée sur stderr. |
 | `-w, --watch-for=OPCODE` | Exécute (`-r`) jusqu'à ce que ce mot d'instruction de 32 bits soit exécuté. |
-| `-C, --command-file=FILE` | Exécute les commandes du débogueur contenues dans FILE. Elles sont lues par l'invite après la lecture de la première instruction (donc `step`, `next`, `continue` agissent) ; avec `-r`, elles s'exécutent une fois au départ. |
+| `-C, --command-file=FILE` | Exécute les commandes du débogueur contenues dans FILE. Elles sont lues par l'invite après la lecture de la première instruction (donc `step`, `next`, `continue` agissent) ; avec `-r`, les lignes jusqu'à la première qui laisse le programme continuer (`continue`, `run N`, `until`, `step`, `next`) s'exécutent au départ et la suite chaque fois que l'exécution s'arrête, comme à l'invite. |
 | `-e, --errorcheck` | Vérification des erreurs à l'exécution. |
 | `-p, --profile` | Profilage des instructions ; `profile` affiche le rapport. |
 
@@ -135,7 +135,7 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 | `-q, --batch` (aussi `--quiet`) | Mode script : commandes lues sur stdin ou `-C` sans invite ni répétition ; ni bannière, ni ligne d'instruction, ni liste d'affichage, ni résumé des registres en fin d'exécution. stdout ne contient que ce qu'impriment `print`, `console`, ... ; les acquittements, les raisons d'arrêt et les diagnostics vont sur stderr. Les lignes vides sont ignorées ; la fin de l'entrée termine l'exécution ; le premier `expect` en échec, ou un `until` qui expire, la termine avec le code 1 ; une commande qui ne peut pas être analysée la termine avec 4. |
 | `--expect-reach ÉTIQUETTE[,ÉTIQUETTE...]` | Étiquettes (des fichiers de débogage) que l'exécution doit atteindre. À la première : `EXPECT REACHED <étiquette> frame=N ip=0x........` sur stdout, arrêt, sortie 0. Si l'exécution se termine autrement (limite d'images, HLT, erreur CPU, `quit`) : `EXPECT MISSED <étiquettes>` et sortie 1 (aussi avec `-x`). Une étiquette inconnue est une erreur de démarrage (sortie 1). |
 | `-x, --exit-status` | Le code de sortie indique comment le programme s'est terminé (voir *Code de sortie*). |
-| `--dump=N[@ADDR]` ou `ADDR:N` | Après l'exécution, affiche N mots de RAM (signés, un par ligne) à partir de ADDR : hexadécimal, ou une étiquette (essayée aussi sous la forme `global_NOM`) ; par défaut le début de la RAM. |
+| `--dump=N[@ADDR]` ou `ADDR:N` | Après l'exécution, affiche N mots de RAM (signés, un par ligne) à partir de ADDR : hexadécimal, ou une étiquette (essayée aussi sous la forme `global_NOM`) ; par défaut le début de la RAM. Répétable : chaque `--dump` s’affiche dans l’ordre donné. |
 | `--console` | Affiche l'écran texte en police du BIOS (64x18, ou 80x24 pour v32c++) quand l'exécution se termine. |
 
 ### Entrée

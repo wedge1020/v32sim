@@ -132,23 +132,24 @@ uint8_t *get_input (FILE *fptr, const uint8_t *prompt)
 // `next` and `continue` act); NULL when there is none (left), after which the prompt
 // reads the terminal
 //
+static FILE *cmdfp                      = NULL;     // the open -C file, shared by load_command() (-r) and command_line() (the prompt)
+
 static uint8_t *command_line (void)
 {
-    static FILE *fptr                   = NULL;
     uint8_t      line[1024];
     size_t       len                    = 0;
 
-    if ((fptr == NULL) && (commandfile != NULL))
+    if ((cmdfp == NULL) && (commandfile != NULL))
     {
         command_started                 = TRUE;     // from now on the prompt owns the file: a `continue` must not make main() run it again
-        fptr                            = fopen (commandfile, "r");
-        if (fptr                       == NULL)
+        cmdfp                           = fopen (commandfile, "r");
+        if (cmdfp                      == NULL)
         {
             fprintf (stderr, "[ERROR] Could not open '%s' for reading!\n", commandfile);
             exit (1);
         }
     }
-    while ((fptr != NULL) && (fgets ((char *) line, sizeof (line), fptr) != NULL))
+    while ((cmdfp != NULL) && (fgets ((char *) line, sizeof (line), cmdfp) != NULL))
     {
         len                             = strlen ((char *) line);
         if ((len > 0) && (line[len - 1] == '\n'))
@@ -160,10 +161,10 @@ static uint8_t *command_line (void)
             return ((uint8_t *) strdup ((char *) line));
         }
     }
-    if (fptr                           != NULL)
+    if (cmdfp                          != NULL)
     {
-        fclose (fptr);
-        fptr                            = NULL;
+        fclose (cmdfp);
+        cmdfp                           = NULL;
     }
     commandfile                         = NULL;
 
@@ -591,72 +592,69 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
     return (tally);
 }
 
+//
+// load_command(): -r (no prompt at the start): run the -C file's lines up to the first one that lets the
+// CPU go on (continue, run N, until, step, next, ignore), as the prompt would. The rest of the file stays
+// open for the prompt, which serves it line by line whenever the run stops (a breakpoint, the end of a
+// `run N`). Before 20261213-dev the whole file was executed at once here, so `run 600` followed by
+// `break X` set the breakpoint at frame 0 and the wait was lost.
+//
 void load_command(void)
 {
-    FILE     *fptr = NULL;
-    uint8_t   input[1024];
+    uint8_t  *input  = NULL;
+    uint8_t   moves  = FALSE;
+    long      at     = 0;
 
-    if (commandfile != NULL)
+    while ((moves == FALSE) && (haltflag == FALSE))
     {
-        fptr = fopen(commandfile, "r");
-        if (fptr == NULL)
+        at = (cmdfp != NULL) ? ftell (cmdfp) : 0;
+        if ((input = command_line ()) == NULL)
         {
-            fprintf(stderr, "[ERROR] Could not open '%s' for reading!\n", commandfile);
-            exit(1);
+            break;
         }
 
-        while (fgets((char *)input, sizeof(input), fptr) != NULL)
+        // Parse (flex/bison) and execute the command
+        process_command((char *)input);
+        free (input);
+
+        switch (action)
         {
-            // Remove trailing newline
-            size_t len = strlen((char *)input);
-            if (len > 0 && input[len-1] == '\n')
-                input[len-1] = '\0';
-
-            if (input[0] == '\0')
-                continue;  // Skip empty lines
-
-            // Parse (flex/bison) and execute the command
-            process_command((char *)input);
-
-            // Execute the action set by tokenize_input
-            switch (action)
-            {
-                case INPUT_IGNORE:
-                    ignoreflag = TRUE;   // skip the current instruction
-                    // fall through
-                case INPUT_CONTINUE:
-                    runflag = TRUE;
-                    nextflag = FALSE;
-                    break;
-
-                case INPUT_STEP:
-                    // Will single-step once, then stop
-                    break;
-
-                case INPUT_NEXT:
-                    next_tpoint = tpoint;
-                    nextflag = TRUE;
-                    break;
-
-                case INPUT_SRCSTEP:
-                    runflag = TRUE;      // srcdebug_check() ends the run at the new line
-                    nextflag = FALSE;
-                    break;
-
-                case INPUT_QUIT:
-                    haltflag = TRUE;     // 'quit' (or a failed 'expect') ends the file and the run
-                    break;
-
-                // Display, break, watch, etc. are handled by process_command itself
-                default:
-                    break;
-            }
-            if (haltflag == TRUE)
-            {
+            case INPUT_IGNORE:
+                ignoreflag = TRUE;   // skip the current instruction
+                // fall through
+            case INPUT_CONTINUE:     // continue, run N, until: the run goes on; the prompt serves the next line when it stops
+                runflag = TRUE;
+                nextflag = FALSE;
+                moves = TRUE;
                 break;
-            }
+
+            case INPUT_STEP:         // step / next by instruction or by source line: give the line back to the prompt,
+            case INPUT_NEXT:         // which is entered before this instruction and does it as if it had been typed
+            case INPUT_SRCSTEP:
+                if (cmdfp != NULL)
+                {
+                    fseek (cmdfp, at, SEEK_SET);
+                }
+                runflag = FALSE;
+                moves = TRUE;
+                break;
+
+            case INPUT_QUIT:
+                haltflag = TRUE;     // 'quit' (or a failed 'expect') ends the file and the run
+                break;
+
+            // Display, break, watch, etc. are handled by process_command itself
+            default:
+                break;
+        }
+    }
+    if (haltflag == TRUE)
+    {
+        if (cmdfp != NULL)
+        {
+            fclose (cmdfp);
+            cmdfp = NULL;
         }
         commandfile = NULL;
-        fclose(fptr);
     }
 }

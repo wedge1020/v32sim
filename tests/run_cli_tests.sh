@@ -215,6 +215,24 @@ has   "print: a word that looks like a bad string"  "$(luad 'print 0x20000001')"
 hasnt "print: ... is not an invalid address"  "$(luad 'print 0x20000001')"   "invalid"
 has   "print/B: nil is still read as a Lua value"  "$(luad 'print/B 0x20000002')" "nil"
 
+echo "== --dump is repeatable; with -r a -C file waits on run N like the prompt (20261213-dev)"
+python3 -I "$HERE/kbd_probe.py" "$W/fc.vbin" && python3 -I "$HERE/mkcart.py" "$W/fc.vbin" "$W/fc.v32" || exit 2
+# fc.v32 counts frames at RAM[0xFF] (one WAIT per frame); RAM[0x100] stays 0 with no v32kbd
+out=$(timeout 60 "$SIM" --batch -r -x --max-frames=12 -B "$W/bios.v32" --dump=1@0xFF --dump=1@0x100 --dump=1@0xFF "$W/fc.v32" 2>/dev/null </dev/null | tr '\n' ' ')
+check "--dump given three times prints three dumps in order" "$out" "11 0 11 "
+timeout 60 "$SIM" --batch -r -x --max-frames=12 -B "$W/bios.v32" --dump=1@0xFF "$W/fc.v32" >/dev/null 2>&1 </dev/null
+check "one --dump: exit status unchanged (2 at -x)" "$?" "2"
+printf 'run 10\nx/d 0xFF\nrun 5\nx/d 0xFF\nquit\n' > "$W/fc.cmd"
+a=$(timeout 60 "$SIM" --batch -r -C "$W/fc.cmd" -B "$W/bios.v32" "$W/fc.v32" 2>&1 </dev/null | grep '/d:' | tr '\n' ' ')
+b=$(timeout 60 "$SIM" --batch -C "$W/fc.cmd" -B "$W/bios.v32" "$W/fc.v32" 2>&1 </dev/null | grep '/d:' | tr '\n' ' ')
+check "-r -C: run 10 / x / run 5 / x waits like the prompt" "$a" "$b"
+hasnt "-r -C: the second x is not at the frame of the first" "$a" "$(echo "$a" | cut -d' ' -f2) 0x000000FF/d: $(echo "$a" | cut -d' ' -f2)"
+printf 'run 3\nbreak 0x2000000B\ncontinue\nx/d 0xFF\nquit\n' > "$W/fc2.cmd"
+a=$(timeout 60 "$SIM" --batch -r -C "$W/fc2.cmd" -B "$W/bios.v32" "$W/fc.v32" 2>&1 </dev/null | grep '/d:')
+b=$(timeout 60 "$SIM" --batch -C "$W/fc2.cmd" -B "$W/bios.v32" "$W/fc.v32" 2>&1 </dev/null | grep '/d:')
+check "-r -C: a break after run 3 is set after the 3 frames" "$a" "$b"
+check "-r -C: ... and stops at frame 3" "$a" "0x000000FF/d: 3"
+
 echo "== startup exit statuses"
 echo hello > "$W/junk.v32"
 timeout 20 "$SIM" --batch -B "$W/nosuchfile" "$W/h.v32" >/dev/null 2>&1 </dev/null; check "missing BIOS: 11"    "$?" "11"

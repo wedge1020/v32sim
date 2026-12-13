@@ -108,7 +108,7 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 |---|---|
 | `-b, --break=OFFSET\|ETIQUETA\|ARCHIVO:LÍNEA` | Pone un punto de ruptura (repetible), como hace la orden `break` una vez cargados los archivos de depuración. Un nombre que es una etiqueta (o función) conocida es esa etiqueta aunque también sea un número hexadecimal (`add`, `face`, `dead`; escriba `0xdead` para la dirección); si no, el valor es un OFFSET hexadecimal, con o sin `0x`. `ARCHIVO:LÍNEA` necesita información de líneas. Un valor que no es nada de eso se notifica por stderr. |
 | `-w, --watch-for=OPCODE` | Ejecuta (`-r`) hasta que se ejecute esta palabra de instrucción de 32 bits. |
-| `-C, --command-file=ARCHIVO` | Ejecuta las órdenes del depurador de ARCHIVO. El indicador las lee después de obtener la primera instrucción (así que `step`, `next`, `continue` actúan); con `-r` se ejecutan una vez al inicio. |
+| `-C, --command-file=ARCHIVO` | Ejecuta las órdenes del depurador de ARCHIVO. El indicador las lee después de obtener la primera instrucción (así que `step`, `next`, `continue` actúan); con `-r` las líneas hasta la primera que deja seguir al programa (`continue`, `run N`, `until`, `step`, `next`) se ejecutan al inicio y el resto cada vez que la ejecución se detiene, como en el indicador. |
 | `-e, --errorcheck` | Comprobación de errores en tiempo de ejecución. |
 | `-p, --profile` | Perfilado de instrucciones; `profile` muestra el informe. |
 
@@ -135,7 +135,7 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 | `-q, --batch` (también `--quiet`) | Modo guion: órdenes desde stdin o `-C` sin indicador ni eco; sin cabecera, línea de instrucción, lista de visualización ni resumen de registros al final de la ejecución. stdout contiene solo lo que imprimen `print`, `console`, ...; los acuses, los motivos de parada y los diagnósticos van a stderr. Las líneas en blanco se omiten; el fin de la entrada termina la ejecución; el primer `expect` fallido, o un `until` que agota su tiempo, la termina con estado 1; una orden que no se puede analizar la termina con 4. |
 | `--expect-reach ETIQUETA[,ETIQUETA...]` | Etiquetas (de los archivos de depuración) a las que debe llegar la ejecución. En la primera: `EXPECT REACHED <etiqueta> frame=N ip=0x........` en stdout, se detiene y sale con 0. Si la ejecución termina de otro modo (límite de cuadros, HLT, error de CPU, `quit`): `EXPECT MISSED <etiquetas>` y sale con 1 (también con `-x`). Una etiqueta desconocida es un error de arranque (sale con 1). |
 | `-x, --exit-status` | El estado de salida indica cómo terminó el programa (ver *Estado de salida*). |
-| `--dump=N[@ADDR]` o `ADDR:N` | Tras la ejecución imprime N palabras de RAM (con signo, una por línea) desde ADDR: hex, o una etiqueta (probada también como `global_NOMBRE`); por defecto el inicio de la RAM. |
+| `--dump=N[@ADDR]` o `ADDR:N` | Tras la ejecución imprime N palabras de RAM (con signo, una por línea) desde ADDR: hex, o una etiqueta (probada también como `global_NOMBRE`); por defecto el inicio de la RAM. Se puede repetir: cada `--dump` se imprime en el orden dado. |
 | `--console` | Imprime la pantalla de texto con la fuente de la BIOS (64x18, u 80x24 en v32c++) cuando termina la ejecución. |
 
 ### Entrada

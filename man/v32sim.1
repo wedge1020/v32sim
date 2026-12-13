@@ -1,4 +1,4 @@
-.TH V32SIM 1 "December 2026" "v32sim 20261212-dev" "User Commands"
+.TH V32SIM 1 "December 2026" "v32sim 20261213-dev" "User Commands"
 .SH NAME
 v32sim \- headless simulator and single-step debugger for the Vircon32 fantasy console
 .SH SYNOPSIS
@@ -183,7 +183,13 @@ and
 .B continue
 act; with
 .B \-r
-they run once at start.
+the lines up to the first one that lets the program go on
+.RB ( continue ,
+.BR "run N" ,
+.BR until ,
+.BR step ,
+.BR next )
+run at start, and the rest are read whenever the run stops again, as at the prompt.
 .TP
 .BR \-e ", " \-\-errorcheck
 Runtime error checking: stop before an instruction that would raise a CPU
@@ -308,6 +314,9 @@ RAM words (signed, one per line) from
 hexadecimal, or a label (also tried as
 .BR global_ NAME );
 default the start of RAM.
+Repeatable: each
+.B \-\-dump
+prints, in the order given (up to 64).
 .TP
 .B \-\-console
 Print the BIOS-font text screen when the run ends.

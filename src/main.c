@@ -71,7 +71,8 @@ uint8_t   exitstatus;      // process exit status: 0 HLT, 2 frame limit, 3 syste
 uint8_t   consoleflag;     // --console: print the text screen when the run ends
 int8_t   *break_specs[MAX_BREAK_SPECS];  // -b arguments, resolved once the labels are loaded
 int32_t   nbreak_specs;
-int8_t   *dumpspec;        // --dump=N[@ADDR|@LABEL]: print N RAM words after the run
+int8_t   *dumpspec[DUMP_MAX];  // --dump=N[@ADDR|@LABEL]: print N RAM words after the run (each --dump, in order)
+uint32_t  ndump;
 uint8_t   warn_halt;
 int32_t   halt_status = -1;
 uint8_t   halted_by_hlt;
@@ -357,7 +358,7 @@ int32_t   main (int32_t  argc, char **argv)
     haltflag                        = FALSE;
     exitstatus                      = 0;
     exitflag                        = FALSE;
-    dumpspec                        = NULL;
+    ndump                           = 0;
     symbolfile                      = NULL;
     consoleflag                     = FALSE;
     kbdinput                        = NULL;
@@ -1348,9 +1349,9 @@ int32_t   main (int32_t  argc, char **argv)
     v32io_shutdown ();
     memc_save ();   // flush any memory card changes to its file
 
-    if (dumpspec                      != NULL)
+    for (uint32_t d = 0; d < ndump; d = d + 1)          // every --dump, in the order given (before 20261213-dev only the last one counted)
     {
-        if ((dump_words (dumpspec) != 0) && (exitstatus == 0) && (quit_status_set == FALSE))
+        if ((dump_words (dumpspec[d]) != 0) && (exitstatus == 0) && (quit_status_set == FALSE))
         {
             exitstatus              = 5;     // --dump could not print what was asked
         }

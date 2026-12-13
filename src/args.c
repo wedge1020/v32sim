@@ -536,8 +536,14 @@ void  process_args (int32_t  argc, int8_t **argv)
                 consoleflag        = TRUE;
                 break;
 
-            case 31: // dump
-                dumpspec           = optarg;
+            case 31: // dump (repeatable: each one prints after the run, in the order given)
+                if (ndump         >= DUMP_MAX)
+                {
+                    fprintf (stderr, "[ERROR] at most %d --dump options\n", DUMP_MAX);
+                    exit (1);
+                }
+                dumpspec[ndump]    = optarg;
+                ndump              = ndump + 1;
                 break;
 
             case 'x':

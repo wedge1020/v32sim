@@ -1,4 +1,4 @@
-.TH V32SIM 1 "d\[u00E9]cembre 2026" "v32sim 20261212-dev" "Commandes utilisateur"
+.TH V32SIM 1 "d\[u00E9]cembre 2026" "v32sim 20261213-dev" "Commandes utilisateur"
 .SH NOM
 v32sim \- simulateur sans interface et d\('ebogueur pas \(`a pas pour la console de fantaisie Vircon32
 .SH SYNOPSIS
@@ -184,7 +184,13 @@ et
 .B continue
 agissent ; avec
 .B \-r
-elles s'ex\('ecutent une fois au d\('epart.
+les lignes jusqu'\(`a la premi\(`ere qui laisse le programme continuer
+.RB ( continue ,
+.BR "run N" ,
+.BR until ,
+.BR step ,
+.BR next )
+s'ex\('ecutent au d\('epart, et la suite est lue chaque fois que l'ex\('ecution s'arr\(^ete, comme \(`a l'invite.
 .TP
 .BR \-e ", " \-\-errorcheck
 V\('erification des erreurs \(`a l'ex\('ecution.
@@ -307,6 +313,9 @@ mots de RAM (sign\('es, un par ligne) \(`a partir de
 hexad\('ecimal, ou une \('etiquette (essay\('ee aussi sous la forme
 .BR global_ NAME ) ;
 par d\('efaut le d\('ebut de la RAM.
+R\('ep\('etable : chaque
+.B \-\-dump
+s'affiche dans l'ordre donn\('e (64 au plus).
 .TP
 .B \-\-console
 Affiche l'\('ecran texte en police du BIOS quand l'ex\('ecution se termine.

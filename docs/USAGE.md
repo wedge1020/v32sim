@@ -105,7 +105,7 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 |---|---|
 | `-b, --break=OFFSET\|LABEL\|FILE:LINE` | Set a breakpoint (repeatable), as the `break` command does once the debug files are loaded. A name that is a known label (or function) is that label even when it is also a hex number (`add`, `face`, `dead`; write `0xdead` for the address); otherwise the value is a hex OFFSET, with or without `0x`. `FILE:LINE` needs line information. A value that is none of these is reported on stderr. |
 | `-w, --watch-for=OPCODE` | Run (`-r`) until this 32-bit instruction word is executed. |
-| `-C, --command-file=FILE` | Run the debugger commands in FILE. They are read by the prompt after the first instruction is fetched (so `step`, `next`, `continue` act); with `-r` they run once at start. |
+| `-C, --command-file=FILE` | Run the debugger commands in FILE. They are read by the prompt after the first instruction is fetched (so `step`, `next`, `continue` act); with `-r` the lines up to the first that lets the program go on (`continue`, `run N`, `until`, `step`, `next`) run at start and the rest whenever the run stops again, as at the prompt. |
 | `-e, --errorcheck` | Runtime error checking: stop before an instruction that would raise a CPU error (`[errorchk]` on stderr, the instruction marked `[!]ERROR[!]`); the next `step` or `continue` executes it. Also `set errorchk=true`. |
 | `-p, --profile` | Instruction profiling; `profile` shows the report. |
 
@@ -132,7 +132,7 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | `-q, --batch` (also `--quiet`) | Script mode: commands from stdin or `-C` with no prompt or echo; no banner, instruction line, display list or end-of-run register summary. stdout holds only what `print`, `console`, ... print; acknowledgements, stop reasons and diagnostics go to stderr. Blank lines are skipped; end of input ends the run; the first failed `expect`, or an `until` that times out, ends it with status 1; a command that cannot be parsed ends it with 4. |
 | `--expect-reach LABEL[,LABEL...]` | Labels (of the debug files) the run must reach. At the first one: `EXPECT REACHED <label> frame=N ip=0x........` on stdout, stop, exit 0. If the run ends otherwise (frame limit, HLT, CPU error, `quit`): `EXPECT MISSED <labels>`, exit 1 (also with `-x`). An unknown label is a startup error (exit 1). |
 | `-x, --exit-status` | The exit status says how the program ended (see *Exit status*). |
-| `--dump=N[@ADDR]` or `ADDR:N` | After the run print N RAM words (signed, one per line) from ADDR: hex, or a label (also tried as `global_NAME`); default start of RAM. |
+| `--dump=N[@ADDR]` or `ADDR:N` | After the run print N RAM words (signed, one per line) from ADDR: hex, or a label (also tried as `global_NAME`); default start of RAM. Repeatable: each `--dump` prints in the order given. |
 | `--console` | Print the BIOS-font text screen (64x18, or v32c++'s 80x24) when the run ends. |
 
 ### Input

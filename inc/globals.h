@@ -216,7 +216,9 @@ extern uint8_t    exitflag;
 extern uint8_t    warn_halt;                   // --warn-halt: say on stderr when the program executes HLT
 extern int32_t    halt_status;                 // --halt-status=N: exit status when the run ends at HLT (-1 = off)
 extern uint8_t    halted_by_hlt;               // the run ended because the program executed HLT
-extern int8_t    *dumpspec;
+#define  DUMP_MAX  64
+extern int8_t    *dumpspec[DUMP_MAX];   // --dump=N[@ADDR|@LABEL], in the order given (repeatable since 20261213-dev)
+extern uint32_t   ndump;
 #define   MAX_BREAK_SPECS  64
 extern int8_t    *break_specs[MAX_BREAK_SPECS]; // -b OFFSET|LABEL|FILE:LINE, in command-line order
 extern int32_t    nbreak_specs;
