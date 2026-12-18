@@ -127,6 +127,7 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 | `--fixed-cycles` | Las lecturas de `TIM_CycleCounter` devuelven 0. |
 | `--warn-halt` | Avisa por stderr cuando el programa ejecuta HLT (el emulador se detiene entonces). |
 | `--halt-status=N` | Estado de salida N (1-255) cuando la ejecución termina en HLT y nada más fue mal. |
+| `--dirty-ram[=PALABRA]` | Llena la RAM con PALABRA (por defecto `0xFFFFFFFF`, el `NULL` del C oficial; `random`: basura, la misma en cada ejecución) cuando la BIOS entrega el control al cartucho, antes de su primera instrucción. La consola pone la RAM a cero al encenderse y StandardBios y StubBios la dejan así, pero otra BIOS puede no hacerlo: un cartucho que cuenta con los ceros falla entonces. Ejecuta un cartucho con esto y `-x` antes de publicarlo. |
 
 ### Sin interfaz, por lotes y sin supervisión
 

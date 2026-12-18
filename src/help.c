@@ -35,6 +35,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --v32kbd[=PORT]       emulate a v32kbd keyboard on gamepad PORT (default 0)\n");
     fprintf (stdout, "     --kbd-input=SOURCE    host key source: stdin, fd:N, FIFO/pipe/file (implies --v32kbd)\n");
     fprintf (stdout, "     --kbd-sync            v32kbd: deliver the next key event only after the program has read the gamepad\n                           since the last one (the default replaces it, as the real keyboard does)\n");
+    fprintf (stdout, "     --dirty-ram[=WORD]    fill RAM with WORD (default 0xFFFFFFFF; 'random': junk) when the BIOS hands over to the\n                           cartridge: finds programs that count on RAM being zero\n");
     fprintf (stdout, "     --warn-halt           say on stderr when the program executes HLT (the emulator then stops)\n");
     fprintf (stdout, "     --halt-status=N       exit status N (1-255) when the run ends at HLT (and nothing else went wrong)\n");
     fprintf (stdout, "     --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 1); drive it with the\n                           'mouse' command\n");

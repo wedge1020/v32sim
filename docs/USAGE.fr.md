@@ -127,6 +127,7 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 | `--fixed-cycles` | Les lectures de `TIM_CycleCounter` renvoient 0. |
 | `--warn-halt` | Signale sur stderr quand le programme exécute HLT (l'émulateur s'arrête alors). |
 | `--halt-status=N` | Code de sortie N (1-255) quand l'exécution se termine sur HLT et que rien d'autre n'a mal tourné. |
+| `--dirty-ram[=MOT]` | Remplit la RAM avec MOT (par défaut `0xFFFFFFFF`, le `NULL` du C officiel ; `random` : n'importe quoi, identique à chaque exécution) quand le BIOS passe la main à la cartouche, avant sa première instruction. La console met la RAM à zéro à l'allumage, et StandardBios et StubBios la laissent ainsi, mais un autre BIOS peut l'utiliser : une cartouche qui compte sur ces zéros échoue alors. Lancez une cartouche avec cette option et `-x` avant de la publier. |
 
 ### Sans interface, par lot et sans surveillance
 

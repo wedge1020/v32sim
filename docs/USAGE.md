@@ -124,6 +124,7 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | `--fixed-cycles` | Reads of `TIM_CycleCounter` return 0. |
 | `--warn-halt` | Say on stderr when the program executes HLT (the emulator then stops). |
 | `--halt-status=N` | Exit status N (1-255) when the run ends at HLT and nothing else went wrong. |
+| `--dirty-ram[=WORD]` | Fill RAM with WORD (default `0xFFFFFFFF`, stock C's `NULL`; `random`: junk, the same in every run) when the BIOS hands over to the cartridge, before its first instruction. The console zeroes RAM at power-on and StandardBios and StubBios leave it so, but another BIOS may not: a cartridge that counts on zeros then fails. Run a cartridge with this and `-x` before you release it. |
 
 ### Headless, batch and unattended
 

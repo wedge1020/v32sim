@@ -65,6 +65,16 @@ else
     echo "(no StandardBios.v32: hand-over comparison skipped; set STOCK=...)"
 fi
 
+# ---- --dirty-ram: junk below the stack when the BIOS hands over
+at() { "$SIM" --batch --fast -B "$BIOS" "$@" "$W/hold.v32" <<< $'break 0x20000000\ncontinue\nprint 0x00000002\nprint 0x00300000\nprint TIM_FrameCounter' 2>/dev/null; }
+check "RAM is zero at the hand-over" '[ "$(at | grep -c ": 0x00000000")" = 2 ]'
+check "--dirty-ram: -1 in RAM" '[ "$(at --dirty-ram | grep -c ": 0xFFFFFFFF")" = 2 ]'
+check "--dirty-ram=0x1234" '[ "$(at --dirty-ram=0x1234 | grep -c ": 0x00001234")" = 2 ]'
+check "--dirty-ram=random: words that differ, the same in every run" 'a=$(at --dirty-ram=random | grep "^0x00......:"); b=$(at --dirty-ram=random | grep "^0x00......:"); [ "$(echo "$a" | cut -d" " -f2 | sort -u | grep -c .)" = 2 ] && [ "$a" = "$b" ]'
+check "--dirty-ram: the cartridge still runs" '[ "$("$SIM" --batch -r -x --fast --max-frames=20 --dirty-ram -B "$BIOS" --dump=1@0x100 "$W/hold.v32" </dev/null 2>/dev/null)" = 4660 ]'
+"$SIM" --batch -r --dirty-ram=junk -B "$BIOS" "$W/hold.v32" </dev/null >/dev/null 2>"$W/err"
+check "--dirty-ram=junk is refused" '[ $? = 1 ] && grep -q "dirty-ram" "$W/err"'
+
 # ---- error handler
 err() {   # NAME TITLE CODE FAULT (globals: check's eval sees its own $1 $2)
     N=$1; T=$2; C=$3; F=$4

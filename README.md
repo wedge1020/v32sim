@@ -243,6 +243,8 @@ Mandatory arguments to long options are mandatory for short options too.
      --kbd-input=SOURCE    host key source: stdin, fd:N, FIFO/pipe/file (implies --v32kbd)
      --kbd-sync            v32kbd: deliver the next key event only after the program has read the gamepad
                            since the last one (the default replaces it, as the real keyboard does)
+     --dirty-ram[=WORD]    fill RAM with WORD (default 0xFFFFFFFF; 'random': junk) when the BIOS hands over to the
+                           cartridge: finds programs that count on RAM being zero
      --warn-halt           say on stderr when the program executes HLT (the emulator then stops)
      --halt-status=N       exit status N (1-255) when the run ends at HLT (and nothing else went wrong)
      --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 1); drive it with the

@@ -73,6 +73,8 @@ int8_t   *break_specs[MAX_BREAK_SPECS];  // -b arguments, resolved once the labe
 int32_t   nbreak_specs;
 int8_t   *dumpspec[DUMP_MAX];  // --dump=N[@ADDR|@LABEL]: print N RAM words after the run (each --dump, in order)
 uint32_t  ndump;
+uint8_t   dirty_ram;                             // --dirty-ram: 1 a word, 2 random words; back to 0 once done
+uint32_t  dirty_word                         = 0xFFFFFFFF;
 uint8_t   warn_halt;
 int32_t   halt_status = -1;
 uint8_t   halted_by_hlt;
@@ -133,10 +135,44 @@ static uint8_t  decodeflags         = FLAG_NONE;
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
+// dirty_the_ram(): --dirty-ram. The console zeroes its RAM at power-on and the StandardBios
+// leaves it like that, but any other BIOS may have used it: a cartridge that counts on zeros
+// works with one BIOS and fails with the next. Every word below the stack pointer is set once,
+// before the cartridge's first instruction.
+//
+static void  dirty_the_ram (void)
+{
+    uint32_t  addr                     = 0;
+    uint32_t  word                     = 0x2545F491;
+
+    for (addr                          = 0;
+         addr                          < (uint32_t) REG(SP);
+         addr                          = addr + 1)
+    {
+        if (dirty_ram                 == 2)  // xorshift32: the same words in every run
+        {
+            word                       = word ^ (word << 13);
+            word                       = word ^ (word >> 17);
+            word                       = word ^ (word << 5);
+        }
+        memory_set (addr, (int32_t) ((dirty_ram == 2) ? word : dirty_word), FALSE);
+    }
+    dirty_ram                          = 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
 // fetch_instruction(): update IP, IR, IV (and decodeflags) from rom_offset
 //
 static void  fetch_instruction (void)
 {
+    // --dirty-ram: the BIOS has just handed over to the cartridge
+    if ((dirty_ram                    != 0) &&
+        (((uint32_t) REG(IP) >> 28)   == 2))
+    {
+        dirty_the_ram ();
+    }
+
     REG(IP)                            = rom_offset;
     fetch_fault                        = 0;
 

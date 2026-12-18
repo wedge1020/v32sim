@@ -1,4 +1,4 @@
-.TH V32SIM 1 "diciembre de 2026" "v32sim 20261213-dev" "Comandos de usuario"
+.TH V32SIM 1 "diciembre de 2026" "v32sim 20261218-dev" "Comandos de usuario"
 .SH NOMBRE
 v32sim \- simulador sin interfaz y depurador paso a paso para la consola de fantas\('ia Vircon32
 .SH SINOPSIS
@@ -262,6 +262,12 @@ devuelven 0.
 .B \-\-warn\-halt
 Avisa por la salida de error est\('andar cuando el programa ejecuta HLT (el
 emulador se detiene entonces).
+.TP
+.BR \-\-dirty\-ram [ =\fIPALABRA\fP ]
+Llena la RAM con
+.I PALABRA
+(por defecto 0xFFFFFFFF; \fBrandom\fP: basura, la misma en cada ejecución) cuando la BIOS entrega el control al cartucho, antes de su primera instrucción.
+StandardBios y StubBios dejan la RAM a cero, pero otra BIOS puede no hacerlo: un cartucho que cuenta con los ceros falla entonces.
 .TP
 .BI \-\-halt\-status= N
 Sale con el estado

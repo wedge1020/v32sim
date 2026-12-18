@@ -1,4 +1,4 @@
-.TH V32SIM 1 "December 2026" "v32sim 20261213-dev" "User Commands"
+.TH V32SIM 1 "December 2026" "v32sim 20261218-dev" "User Commands"
 .SH NAME
 v32sim \- headless simulator and single-step debugger for the Vircon32 fantasy console
 .SH SYNOPSIS
@@ -260,6 +260,12 @@ return 0.
 .TP
 .B \-\-warn\-halt
 Say on standard error when the program executes HLT (the emulator then stops).
+.TP
+.BR \-\-dirty\-ram [ =\fIWORD\fP ]
+Fill RAM with
+.I WORD
+(default 0xFFFFFFFF; \fBrandom\fP: junk, the same in every run) when the BIOS hands over to the cartridge, before its first instruction.
+StandardBios and StubBios leave RAM zeroed, but another BIOS may not: a cartridge that counts on zeros then fails.
 .TP
 .BI \-\-halt\-status= N
 Exit with status

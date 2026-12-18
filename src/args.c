@@ -43,6 +43,7 @@ void  process_args (int32_t  argc, int8_t **argv)
        { "gpu-eager",      no_argument,       0, 219 },
        { "kbd-sync",       no_argument,       0, 220 },
        { "warn-halt",      no_argument,       0, 221 },
+       { "dirty-ram",      optional_argument, 0, 226 },
        { "halt-status",    required_argument, 0, 222 },
        { "frame-us",       required_argument, 0, 25  },
        { "max-frames",     required_argument, 0, 26  },
@@ -277,6 +278,27 @@ void  process_args (int32_t  argc, int8_t **argv)
 
             case 220: // kbd-sync: hold a v32kbd event until the program has read the previous one
                 v32io_kbd_sync (1);
+                break;
+
+            case 226: // dirty-ram[=WORD|random]: junk in RAM when the BIOS hands over to the cartridge
+                dirty_ram          = 1;
+                if (optarg        != NULL)
+                {
+                    if (0         == strcasecmp (optarg, "random"))
+                    {
+                        dirty_ram  = 2;
+                    }
+                    else
+                    {
+                        char  *rest = NULL;
+                        dirty_word = (uint32_t) strtoll (optarg, &rest, 0);
+                        if ((*optarg == '\0') || (*rest != '\0'))
+                        {
+                            fprintf (stderr, "[ERROR] --dirty-ram: use a word (0xFFFFFFFF, -1, 5) or 'random'\n");
+                            exit (1);
+                        }
+                    }
+                }
                 break;
 
             case 221: // warn-halt

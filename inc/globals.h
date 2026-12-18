@@ -213,6 +213,8 @@ extern uint8_t    profile_by_function;         // --profile-by=function
 extern int8_t    *symbolfile;                  // --symbol-file=FILE
 extern uint8_t    exitstatus;
 extern uint8_t    exitflag;
+extern uint8_t    dirty_ram;                   // --dirty-ram: 1 fill with dirty_word, 2 random words
+extern uint32_t   dirty_word;
 extern uint8_t    warn_halt;                   // --warn-halt: say on stderr when the program executes HLT
 extern int32_t    halt_status;                 // --halt-status=N: exit status when the run ends at HLT (-1 = off)
 extern uint8_t    halted_by_hlt;               // the run ended because the program executed HLT
