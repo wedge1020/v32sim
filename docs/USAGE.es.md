@@ -109,7 +109,7 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 | `-b, --break=OFFSET\|ETIQUETA\|ARCHIVO:LÍNEA` | Pone un punto de ruptura (repetible), como hace la orden `break` una vez cargados los archivos de depuración. Un nombre que es una etiqueta (o función) conocida es esa etiqueta aunque también sea un número hexadecimal (`add`, `face`, `dead`; escriba `0xdead` para la dirección); si no, el valor es un OFFSET hexadecimal, con o sin `0x`. `ARCHIVO:LÍNEA` necesita información de líneas. Un valor que no es nada de eso se notifica por stderr. |
 | `-w, --watch-for=OPCODE` | Ejecuta (`-r`) hasta que se ejecute esta palabra de instrucción de 32 bits. |
 | `-C, --command-file=ARCHIVO` | Ejecuta las órdenes del depurador de ARCHIVO. El indicador las lee después de obtener la primera instrucción (así que `step`, `next`, `continue` actúan); con `-r` las líneas hasta la primera que deja seguir al programa (`continue`, `run N`, `until`, `step`, `next`) se ejecutan al inicio y el resto cada vez que la ejecución se detiene, como en el indicador. |
-| `-e, --errorcheck` | Comprobación de errores en tiempo de ejecución. |
+| `-e, --errorcheck` | Comprobación de errores en tiempo de ejecución: se detiene antes de una instrucción que provocaría un error de CPU (`[errorchk]` en stderr, la instrucción marcada con `[!]ERROR[!]`); el siguiente `step` o `continue` la ejecuta. También `set errorchk=true`. |
 | `-p, --profile` | Perfilado de instrucciones; `profile` muestra el informe. |
 
 ### Control de ejecución, velocidad y turbo
@@ -200,7 +200,7 @@ Los archivos de salida (capturas de pantalla, volcados, estados guardados, estad
 | `--frame-log=ARCHIVO` | Con ella, una fila por cuadro de ese desglose. |
 | `--gpu-trace=ARCHIVO`, `--spu-trace=ARCHIVO` | Registra las escrituras en puertos de la GPU / SPU por cuadro (binario, [TRACE-FORMAT.md](TRACE-FORMAT.md)). |
 | `--trace-dump=ARCHIVO` | Imprime un archivo de traza como texto y termina. |
-| `--v32trace=PREFIJO` | Registrador V32TRACE ([V32TRACE-SPEC.md](V32TRACE-SPEC.md) 2.5): lee `<cart>.v32trace.meta` y las etiquetas, escribe `PREFIJO.traps.txt`, `.blocks.txt`, `.trace.txt`. El cartucho se reinicia tras una trampa. Una línea `inputclock ADDR` del meta (spec 2.3) añade `V32_INPUT_CLOCK=` (los botones indexados por el reloj de fotogramas del guest) y campos `clock=`; `[perf]` y cada tramo de marcadores reciben una línea `load:`. |
+| `--v32trace=PREFIJO` | Registrador V32TRACE ([V32TRACE-SPEC.md](V32TRACE-SPEC.md) 2.5): lee `<cart>.v32trace.meta` y las etiquetas, escribe `PREFIJO.traps.txt`, `.blocks.txt`, `.trace.txt`. El cartucho se reinicia tras una trampa. Una línea `inputclock ADDR` del meta (spec 2.3) añade `V32_INPUT_CLOCK=` (los botones indexados por el reloj de fotogramas del guest) y campos `clock=`; `[perf]` y cada tramo de marcadores reciben una línea `load:`. `[perf]` lista cada tramo de cuadros descartados (spec 2.4; antes se detenía tras 20), que las herramientas de un traductor necesitan para indexar los botones por cuadro del guest. |
 | `--v32trace-meta=ARCHIVO`, `--v32trace-labels=ARCHIVO` | Nombran esos archivos cuando no están junto al cartucho. |
 | `--v32trace-norestart` | Permanece en la trampa. |
 | `--v32trace-continue` | Con un `skiptrap LABEL` en el meta: continúa pasado la trampa de inmediato (reanuda en LABEL, p. ej. para saltar la instrucción guest atrapada y reentrar al dispatch), en vez de retener la pantalla de trampa y reiniciar, así una sesión registra varias trampas sucesivas. Sin una línea `skiptrap` no cambia nada. |

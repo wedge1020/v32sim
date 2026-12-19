@@ -243,7 +243,7 @@ Mandatory arguments to long options are mandatory for short options too.
  -c, --colors              enable colorized output
  -d, --deref-addr          output address of dereference
  -D, --debug               enable simulator debug output (development)
- -e, --errorcheck          enable runtime error checking
+ -e, --errorcheck          stop before an instruction that would raise a CPU error
      --bios-asm-debug=FILE load BIOS asm labels from FILE
      --bios-c-debug=FILE   load BIOS C labels from FILE
      --cart-asm-debug=FILE load CART asm labels from FILE
@@ -328,7 +328,7 @@ Mandatory arguments to long options are mandatory for short options too.
                            cart's .asm (found beside it) or from PROG.asm
      --expect-reach LABELS exit 0 with EXPECT REACHED <label> frame=N ip=0x.. when the CPU reaches one of the labels
                            (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1
-     --v32trace=PREFIX     V32TRACE (spec 2.1): read the translator's <cart>.v32trace.meta and labels, watch its trap
+     --v32trace=PREFIX     V32TRACE (spec 2.3): read the translator's <cart>.v32trace.meta and labels, watch its trap
                            routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the
                            cartridge restarts (--v32trace-norestart: stay in the trap; --v32trace-continue with a meta
                            `skiptrap LABEL`: go on past the trap at once instead); --v32trace-meta=FILE and
@@ -913,9 +913,9 @@ source de touches par défaut de v32term ne verra pas vos touches.
 ## Exécution Sans Surveillance
 
   * `--fast` / `--frame-us=N` : ne pas dormir pour tenir 60 images par seconde (ou
-    attendre N microsecondes par image). `--max-frames=N` s'arrête après N images, comptées depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas).
+    attendre N microsecondes par image). `--max-frames=N` s'arrête après N images, comptées depuis la mise sous tension (le logo de StandardBios, environ 250 images, compris ; StubBios n'en a pas), ou plus tard, quand `--screenshot-at` a encore une image à écrire.
   * `-x` / `--exit-status` : le code de sortie dit comment l'exécution s'est terminée : 0 le
-    programme s'est arrêté, 2 la limite d'images a été atteinte, 3 une erreur système (l'exécution
+    programme s'est arrêté (ou la limite d'images a été atteinte avec toutes les captures de `--screenshot-at` prises), 2 la limite d'images a été atteinte, 3 une erreur système (l'exécution
     s'arrête là au lieu d'entrer dans le gestionnaire d'erreurs du BIOS).
   * Les commandes `-C FILE` sont lues par l'invite (après la lecture de la première instruction),
     donc `step`, `next` et `continue` agissent ; avec `-r`, elles s'exécutent une fois au départ.
@@ -970,7 +970,7 @@ Les noms viennent des lignes `%define NAME 0xADDR` du `NAME.asm` généré, cher
 les lignes ne montrent que `ptr`. Il ne fait que lire la RAM : une exécution avec et sans l'option donne les mêmes résultats.
 
 `--expect-reach ÉTIQUETTE[,ÉTIQUETTE...]` dit à quel code l'exécution doit arriver. Les étiquettes sont celles des fichiers de débogage (celles que `break` et `-b`
-utilisent ; `NAME.vbin.debug` de `v32as -g` ou de l'`assemble -g program` standard) ; une étiquette inconnue est une erreur de démarrage (code de sortie 1, comme une mauvaise option). Quand le
+utilisent ; `NAME.vbin.debug` de l'`assemble -g program` standard ; avec `v32as -g`, dont le `.debug` ne nomme que les fonctions, les étiquettes globales de `NAME.vbin.sym`, et `__function_NAME` trouve aussi `NAME`) ; une étiquette inconnue est une erreur de démarrage (code de sortie 1, comme une mauvaise option). Quand le
 CPU s'apprête à exécuter l'adresse de l'une d'elles, v32sim affiche `EXPECT REACHED <étiquette> frame=N ip=0x........` sur stdout, s'arrête et sort avec 0.
 Si l'exécution se termine autrement (la limite d'images de `--max-frames`, `HLT`, une erreur CPU, `quit`, la fin de l'entrée) il affiche
 `EXPECT MISSED <étiquette>,<étiquette>` et sort avec 1 (aussi avec `-x` : une attente échouée l'emporte sur le code 2 de la limite d'images et le 3 d'une erreur système ;
@@ -1088,10 +1088,10 @@ choses qui peuvent différer d'une exécution normale :
     tant que quelque chose les observerait : points d'arrêt, points de surveillance, `-w`, pas à pas et pas à pas source, `-p` et `--profile-out/-top`,
     V32TRACE, `-v` / `-D`. Une boucle qui compte ou stocke quelque chose de nouveau à chaque tour n'est jamais sautée.
   * **La moitié la plus ancienne d'une file GPU pleine est abandonnée, pas peinte.** Si 16384 dessins sont en file sans capture d'écran ni sauvegarde entre-temps (un programme
-    qui n'efface jamais), les plus anciens sont abandonnés. Rien de ce que le programme peut observer ne change (la comptabilité des dessins, la console texte,
+    qui n'efface jamais), les 8192 plus anciens sont abandonnés. Rien de ce que le programme peut observer ne change (la comptabilité des dessins, la console texte,
     les compteurs et traces du GPU utilisent les commandes, pas les pixels), mais une `screenshot` ou `save` ultérieure ne montre que ce qui a été mis
-    en file depuis, et le dit (`warning: --turbo skipped N draws`). Les programmes qui effacent leur écran, et toute exécution
-    dont on fait une capture d'écran au moins tous les 16384 dessins, sont exacts.
+    en file depuis, et le dit (`warning: --turbo skipped N draws`). Les programmes qui effacent leur écran, ceux qui le repeignent
+    entièrement en moins de 8192 dessins, et toute exécution dont on fait une capture d'écran au moins tous les 16384 dessins, sont exacts.
 
 `--turbo=report` affiche sur stderr à la sortie ce qui a été sauté. Turbo ne change jamais l'horloge de la machine : le compteur de cycles, le
 compteur d'images, la date et l'heure avancent comme dans une exécution normale.
@@ -1264,9 +1264,9 @@ liste. Depuis l'invite, les ports peuvent être manipulés avec `set` et inspect
   les membres de struct ne sont pas des symboles (les variables locales ont leur propre table, `locals` ; un membre n'est nommé que dans le `type=` de sa variable),
   et une entrée `.asm.sym` sans taille compte pour un mot
 - Les modes d'affichage Lua et C (`-L`) sont expérimentaux. Les variables locales (`locals`, section 4 de V32DBG) montrent des scalaires, des tableaux, des struct
-  par nom de membre, les globales avec leur `type=`, des valeurs Lua, les globales Lua et les upvalues des fermetures ; un membre de struct ne peut pas être nommé
-  dans une expression (`print p.x` ; `x p` montre les mots), un membre qui est lui-même un agrégat est montré en mots bruts, les tables Lua imbriquées ne montrent
-  que leur adresse, et `display NAME` garde l'adresse qu'avait le nom au lieu de suivre le cadre
+  par nom de membre, les globales avec leur `type=`, des valeurs Lua, les globales Lua et les upvalues des fermetures ; un membre de struct se nomme `p.x` ou `p.pos.y`
+  (pas `p->x` : le type pointé n'est pas dans les fichiers de débogage), un membre qui est lui-même un agrégat est montré en mots bruts, les tables Lua imbriquées ne montrent
+  que leur adresse, et `print NAME` affiche un mot en hexadécimal quel que soit le `type=` (`display NAME` suit le cadre sélectionné)
 - `--heap` ne connaît que le tas des cartouches `v32lua` (il lui faut `HEAP_START`, tiré du `.asm` de la cartouche ou d'un fichier de symboles ; les trames du BIOS ne sont pas affichées), et `--expect-reach` prend des étiquettes de code, pas des adresses ni `FICHIER:LIGNE`
 - Le lecteur de fichiers de débogage est écrit à la main (il pourrait passer sur flex)
 - Le démarrage par défaut se fait au BIOS (`0x10000004`), pas à la cartouche

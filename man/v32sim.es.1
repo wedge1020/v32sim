@@ -194,7 +194,8 @@ las l\('ineas hasta la primera que deja seguir al programa
 se ejecutan al inicio, y el resto se lee cada vez que la ejecuci\('on se detiene, como en el indicador.
 .TP
 .BR \-e ", " \-\-errorcheck
-Comprobaci\('on de errores en tiempo de ejecuci\('on.
+Comprobaci\('on de errores en tiempo de ejecuci\('on: se detiene antes de una instrucci\('on que provocar\('ia
+un error de CPU (\fB[errorchk]\fR en stderr); el siguiente \fBstep\fR o \fBcontinue\fR la ejecuta.
 .TP
 .BR \-p ", " \-\-profile
 Perfilado de instrucciones; la orden
@@ -627,6 +628,9 @@ escribe
 y el informe
 .IR PREFIJO .trace.txt.
 Tras una trampa el cartucho se reinicia.
+Una l\('inea del meta
+.B inputclock ADDR
+(spec 2.3) a\(~nade los botones indexados por el reloj de cuadros del guest (V32_INPUT_CLOCK) y campos clock=; el [perf] del informe y los tramos de marcadores llevan una l\('inea load:. [perf] lista cada tramo de cuadros descartados (spec 2.4). Con inputclock el informe tiene tambi\('en V32_INPUT_READS, los botones indexados por los cuadros del guest cuya lectura del mando cay\('o mientras estaban pulsados, exacto cuando la palabra es el cuadro del guest de la \('ultima lectura del mando (spec 2.5).
 .TP
 .BI \-\-v32trace\-meta= ARCHIVO
 .TP

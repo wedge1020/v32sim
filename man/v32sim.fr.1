@@ -193,7 +193,8 @@ les lignes jusqu'\(`a la premi\(`ere qui laisse le programme continuer
 s'ex\('ecutent au d\('epart, et la suite est lue chaque fois que l'ex\('ecution s'arr\(^ete, comme \(`a l'invite.
 .TP
 .BR \-e ", " \-\-errorcheck
-V\('erification des erreurs \(`a l'ex\('ecution.
+V\('erification des erreurs \(`a l'ex\('ecution : s'arr\(^ete avant une instruction qui provoquerait
+une erreur CPU (\fB[errorchk]\fR sur stderr) ; le \fBstep\fR ou le \fBcontinue\fR suivant l'ex\('ecute.
 .TP
 .BR \-p ", " \-\-profile
 Profilage des instructions ; la commande
@@ -616,6 +617,9 @@ du traducteur et les \('etiquettes, surveille ses routines de trappe et ses \('e
 et le rapport
 .IR PREFIX .trace.txt.
 Apr\(`es une trappe, la cartouche red\('emarre.
+Une ligne du meta
+.B inputclock ADDR
+(spec 2.3) ajoute les boutons index\('es par l'horloge de trames du guest (V32_INPUT_CLOCK) et des champs clock= ; le [perf] du rapport et les tron\(,cons de marqueurs portent une ligne load:. [perf] liste chaque s\('erie d'images abandonn\('ees (spec 2.4). Avec inputclock, le rapport a aussi V32_INPUT_READS, les boutons index\('es par les images du guest dont la lecture de la manette est tomb\('ee pendant qu'ils \('etaient maintenus, exact quand le mot est l'image du guest de la derni\(`ere lecture de la manette (spec 2.5).
 .TP
 .BI \-\-v32trace\-meta= FILE
 .TP

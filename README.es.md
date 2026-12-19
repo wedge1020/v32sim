@@ -248,7 +248,7 @@ Mandatory arguments to long options are mandatory for short options too.
  -c, --colors              enable colorized output
  -d, --deref-addr          output address of dereference
  -D, --debug               enable simulator debug output (development)
- -e, --errorcheck          enable runtime error checking
+ -e, --errorcheck          stop before an instruction that would raise a CPU error
      --bios-asm-debug=FILE load BIOS asm labels from FILE
      --bios-c-debug=FILE   load BIOS C labels from FILE
      --cart-asm-debug=FILE load CART asm labels from FILE
@@ -333,7 +333,7 @@ Mandatory arguments to long options are mandatory for short options too.
                            cart's .asm (found beside it) or from PROG.asm
      --expect-reach LABELS exit 0 with EXPECT REACHED <label> frame=N ip=0x.. when the CPU reaches one of the labels
                            (comma separated, from the debug files); otherwise EXPECT MISSED <labels> and exit status 1
-     --v32trace=PREFIX     V32TRACE (spec 2.1): read the translator's <cart>.v32trace.meta and labels, watch its trap
+     --v32trace=PREFIX     V32TRACE (spec 2.3): read the translator's <cart>.v32trace.meta and labels, watch its trap
                            routines and events, write PREFIX.traps.txt, .blocks.txt and the .trace.txt report; after a trap the
                            cartridge restarts (--v32trace-norestart: stay in the trap; --v32trace-continue with a meta
                            `skiptrap LABEL`: go on past the trap at once instead); --v32trace-meta=FILE and
@@ -915,9 +915,9 @@ fuente de teclas por defecto de v32term no verá tus teclas.
 ## Ejecución sin supervisión
 
   * `--fast` / `--frame-us=N`: no duerme para mantener 60 cuadros por segundo (o
-    espera N microsegundos por cuadro). `--max-frames=N` se detiene tras N cuadros, contados desde el encendido (el logotipo de StandardBios, unos 250 cuadros, incluido; StubBios no tiene).
+    espera N microsegundos por cuadro). `--max-frames=N` se detiene tras N cuadros, contados desde el encendido (el logotipo de StandardBios, unos 250 cuadros, incluido; StubBios no tiene), o más tarde, cuando a `--screenshot-at` aún le queda un cuadro por escribir.
   * `-x` / `--exit-status`: el estado de salida indica cómo terminó la ejecución: 0 el
-    programa se detuvo, 2 se alcanzó el límite de cuadros, 3 un error de sistema (la ejecución
+    programa se detuvo (o se alcanzó el límite de cuadros con todas las capturas de `--screenshot-at` hechas), 2 se alcanzó el límite de cuadros, 3 un error de sistema (la ejecución
     se detiene ahí en lugar de entrar en el manejador de errores de la BIOS).
   * Las órdenes de `-C ARCHIVO` las lee el indicador (después de leer la primera instrucción),
     así que `step`, `next` y `continue` actúan; con `-r` se ejecutan una vez al inicio.
@@ -1090,10 +1090,10 @@ cosas que pueden diferir de una ejecución normal:
     mientras algo vaya a vigilarlas: puntos de ruptura, puntos de vigilancia, `-w`, paso a paso y paso a paso por código fuente, `-p` y `--profile-out/-top`,
     V32TRACE, `-v` / `-D`. Un bucle que cuenta o guarda algo nuevo en cada vuelta nunca se salta.
   * **La mitad más antigua de una cola de GPU llena se descarta, no se pinta.** Si hay 16384 dibujos en cola sin captura de pantalla ni guardado entre medias (un programa
-    que nunca borra), se descartan los más antiguos. No cambia nada de lo que el programa puede observar (la contabilidad de dibujos, la consola de texto,
+    que nunca borra), se descartan los 8192 más antiguos. No cambia nada de lo que el programa puede observar (la contabilidad de dibujos, la consola de texto,
     los contadores y trazas de la GPU usan las órdenes, no los píxeles), pero una `screenshot` o `save` posterior muestra solo lo que
-    se puso en cola después, y lo dice (`warning: --turbo skipped N draws`). Los programas que borran su pantalla, y cualquier ejecución de la que
-    se tome una captura al menos cada 16384 dibujos, son exactos.
+    se puso en cola después, y lo dice (`warning: --turbo skipped N draws`). Los programas que borran su pantalla, los programas
+    que la vuelven a pintar entera en menos de 8192 dibujos, y cualquier ejecución de la que se tome una captura al menos cada 16384 dibujos, son exactos.
 
 `--turbo=report` imprime en stderr al salir lo que se omitió. Turbo nunca cambia el reloj de la máquina: el contador de ciclos, el
 contador de cuadros, la fecha y la hora avanzan como en una ejecución normal.
@@ -1266,9 +1266,9 @@ lista. Desde el indicador, los puertos se pueden manipular con `set` e inspeccio
   miembros de estructuras no son símbolos (las locales tienen su propia tabla, `locals`; un miembro solo tiene nombre dentro del `type=` de su variable), y una
   entrada de `.asm.sym` sin tamaño cuenta como una palabra
 - Los modos de visualización de Lua y C (`-L`) son experimentales. Las variables locales (`locals`, V32DBG sección 4) muestran escalares, matrices, estructuras
-  por nombre de miembro, globales con su `type=`, valores de Lua, globales de Lua y upvalues de clausuras; un miembro de estructura no se puede nombrar en una
-  expresión (`print p.x`; `x p` muestra las palabras), un miembro que es a su vez un agregado se muestra como palabras en bruto, las tablas de Lua anidadas solo
-  muestran su dirección, y `display NOMBRE` conserva la dirección que tenía el nombre en lugar de seguir el marco
+  por nombre de miembro, globales con su `type=`, valores de Lua, globales de Lua y upvalues de clausuras; un miembro de estructura se nombra como `p.x` o `p.pos.y`
+  (no `p->x`: el tipo apuntado no está en los archivos de depuración), un miembro que es a su vez un agregado se muestra como palabras en bruto, las tablas de Lua anidadas solo
+  muestran su dirección, y `print NOMBRE` muestra una palabra en hexadecimal diga lo que diga el `type=` (`display NOMBRE` sigue el marco seleccionado)
 - `--heap` solo conoce el montículo de los cartuchos de `v32lua` (necesita `HEAP_START` del `.asm` del cartucho o de un archivo de símbolos; no muestra los fotogramas de la BIOS), y `--expect-reach` acepta etiquetas de código, no direcciones ni `ARCHIVO:LÍNEA`
 - El lector de archivos de depuración está escrito a mano (podría pasar a flex)
 - El inicio por defecto es la BIOS (`0x10000004`), no el cartucho
