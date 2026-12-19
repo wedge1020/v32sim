@@ -1089,7 +1089,7 @@ cosas que pueden diferir de una ejecución normal:
     RAM, registros, estado de salida y `--frame-stats`); lo que no se ve son las instrucciones individuales, así que el salto está desactivado
     mientras algo vaya a vigilarlas: puntos de ruptura, puntos de vigilancia, `-w`, paso a paso y paso a paso por código fuente, `-p` y `--profile-out/-top`,
     V32TRACE, `-v` / `-D`. Un bucle que cuenta o guarda algo nuevo en cada vuelta nunca se salta.
-  * **Una cola de GPU llena se descarta, no se pinta.** Si hay 16384 dibujos en cola sin captura de pantalla ni guardado entre medias (un programa
+  * **La mitad más antigua de una cola de GPU llena se descarta, no se pinta.** Si hay 16384 dibujos en cola sin captura de pantalla ni guardado entre medias (un programa
     que nunca borra), se descartan los más antiguos. No cambia nada de lo que el programa puede observar (la contabilidad de dibujos, la consola de texto,
     los contadores y trazas de la GPU usan las órdenes, no los píxeles), pero una `screenshot` o `save` posterior muestra solo lo que
     se puso en cola después, y lo dice (`warning: --turbo skipped N draws`). Los programas que borran su pantalla, y cualquier ejecución de la que

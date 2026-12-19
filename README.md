@@ -1062,11 +1062,11 @@ things that can differ from a normal run:
     RAM, registers, exit status and `--frame-stats`); what is not seen is the individual instructions, so the skipping is off
     while anything would watch them: breakpoints, watchpoints, `-w`, stepping and source stepping, `-p` and `--profile-out/-top`,
     V32TRACE, `-v` / `-D`. A loop that counts or stores something new every trip is never skipped.
-  * **A full GPU queue is dropped, not painted.** If 16384 draws are queued with no screenshot or save in between (a program
-    that never clears), the oldest are dropped. Nothing the program can observe changes (draw accounting, the text console,
+  * **The older half of a full GPU queue is dropped, not painted.** If 16384 draws are queued with no screenshot or save in
+    between (a program that never clears), the oldest 8192 are dropped. Nothing the program can observe changes (draw accounting, the text console,
     GPU counters and traces use the commands, not the pixels), but a later `screenshot` or `save` shows only what was
-    queued since, and says so (`warning: --turbo skipped N draws`). Programs that clear their screen, and any run that is
-    screenshotted at least every 16384 draws, are exact.
+    queued since, and says so (`warning: --turbo skipped N draws`). Programs that clear their screen, programs
+    that paint all of it anew within 8192 draws, and any run that is screenshotted at least every 16384 draws, are exact.
 
 `--turbo=report` prints what was skipped to stderr at exit. Turbo never changes the machine's clock: the cycle counter, the
 frame counter, the date and time advance as in a normal run.

@@ -433,6 +433,82 @@ static char  *copy_string (const char *text)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
+#define LABEL_SLOTS  65536
+
+typedef struct
+{
+    linked_l *node;
+    uint32_t  next;
+} label_e;
+
+//
+// label_append(): add a node behind the last one of the label list. list_add() walks the whole list for
+// every node, which took over 20 seconds for the 120,000 entries of a large cartridge's debug file.
+//
+static linked_l *label_append (linked_l *tail, linked_l *node)
+{
+    node -> next  = NULL;
+    if (tail == NULL)
+    {
+        lpoint  = node;
+    }
+    else
+    {
+        tail -> next  = node;
+    }
+    lpoint -> end  = node;
+    return (node);
+}
+
+//
+// label_index(): the assembler entries of a page in chains by line number, each chain in list order
+// (entry 0 is not used: it ends a chain). The caller frees both arrays.
+//
+static label_e *label_index (uint8_t page, uint32_t **index)
+{
+    linked_l *node   = NULL;
+    label_e  *entry  = NULL;
+    uint32_t *last   = NULL;
+    uint32_t  count  = 1;
+    uint32_t  slot   = 0;
+
+    for (node = lpoint; node != NULL; node = node -> next)
+    {
+        count  = count + 1;
+    }
+    entry   = (label_e *)  calloc (count, sizeof (label_e));
+    *index  = (uint32_t *) calloc (LABEL_SLOTS, sizeof (uint32_t));
+    last    = (uint32_t *) calloc (LABEL_SLOTS, sizeof (uint32_t));
+    if ((entry == NULL) || (*index == NULL) || (last == NULL))
+    {
+        fprintf (stderr, "[error] failed to allocate for the label index\n");
+        exit (1);
+    }
+
+    count  = 1;
+    for (node = lpoint; node != NULL; node = node -> next)
+    {
+        if ((node -> type != page) || (node -> cname != NULL) || (node -> name == NULL))
+        {
+            continue;
+        }
+        slot                 = node -> NUMBER % LABEL_SLOTS;
+        entry[count].node    = node;
+        if (last[slot] == 0)
+        {
+            (*index)[slot]   = count;
+        }
+        else
+        {
+            entry[last[slot]].next  = count;
+        }
+        last[slot]           = count;
+        count                = count + 1;
+    }
+    free (last);
+    return (entry);
+}
+
 //
 // load_labels(): read the label data of a debug file into the label list (lpoint).
 //
@@ -463,6 +539,10 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
     char     *f3                            = NULL;
     char     *f4                            = NULL;
     size_t    len                           = 0;
+    linked_l *tail                          = NULL;      // the list's last node: a cartridge has 100,000 labels and more
+    label_e  *entry                         = NULL;      // the assembler entries by line number (FLAG_C); 0 ends a chain
+    uint32_t *index                         = NULL;
+    uint32_t  slot                          = 0;
 
     if (datafile                           == NULL)
     {
@@ -509,6 +589,12 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
     }
     DPRINTF(verbose, "LOADING DEBUGGING DATA FROM: %s\n", found);
 
+    for (tail = lpoint; (tail != NULL) && (tail -> next != NULL); tail = tail -> next);
+    if ((flag & FLAG_C) == FLAG_C)
+    {
+        entry  = label_index (page, &index);
+    }
+
     while (fgets (line, sizeof (line), fptr) != NULL)
     {
         len  = strlen (line);
@@ -544,7 +630,7 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
             {
                 ltmp -> label  = copy_string (f3);
             }
-            lpoint  = list_add (lpoint, ltmp);
+            tail    = label_append (tail, ltmp);
             tally   = tally + 1;
         }
         else if ((flag & FLAG_C) == FLAG_C)
@@ -570,8 +656,9 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
             // the offset. The file matters: the assembler entries of a ;@src program name the
             // source file (a Lua file), not the assembly, and their line numbers are not the
             // compiler's assembly lines.
-            for (ltmp2  = lpoint; ltmp2 != NULL; ltmp2 = ltmp2 -> next)
+            for (slot  = index[ltmp -> NUMBER % LABEL_SLOTS]; slot != 0; slot = entry[slot].next)
             {
+                ltmp2  = entry[slot].node;
                 if ((ltmp2 -> NUMBER == ltmp -> NUMBER) &&
                     (ltmp2 -> type   == page)           &&
                     (ltmp2 -> cname  == NULL)           &&
@@ -582,11 +669,13 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
                     break;
                 }
             }
-            lpoint  = list_add (lpoint, ltmp);
+            tail    = label_append (tail, ltmp);
             tally   = tally + 1;
         }
     }
     fclose (fptr);
+    free (entry);
+    free (index);
     srcdebug_invalidate ();
 
     return (tally);

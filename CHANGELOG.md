@@ -1,5 +1,9 @@
 # Changelog
 
+## 20261219-dev
+- **Fix: a cartridge with a large `.debug` file took many seconds to start.** `load_labels` (`src/input.c`) put every label at the end of a linked list by walking the whole list, and looked up every C line the same way, so the time grew with the square of the number of lines: 21 seconds and more before the first frame for a Lua game with 119,726 lines (HULLABAHUE), in every run. It now keeps the end of the list and an index by line number: 0.1 seconds. The labels are the same, in the same order (the `label` list compared on 11 cartridges).
+- **Fix: `--turbo` screenshots of a program that never clears the screen could be wrong.** When the queue of waiting draws was full, all of it was thrown away, the frame being drawn included, so a screenshot soon after lacked the background and showed some text twice (`src/gpu.c: pend_next`). Now only the older half goes; a program that paints its whole screen anew within 8,192 draws gets the same picture as without `--turbo`. The warning stays.
+
 ## 20261218-dev
 - **New: `--dirty-ram[=WORD|random]`.** Fills RAM below the stack pointer with WORD (default `0xFFFFFFFF`, which is stock C's `NULL`), or with junk that is the same in every run, when the BIOS hands over to the cartridge, before its first instruction (`src/main.c: dirty_the_ram`). The console zeroes RAM at power-on and StandardBios and StubBios leave it so, which is all v32sim ever showed a cartridge; a BIOS that keeps variables of its own in RAM leaves them there. V32LOGO ran in v32sim and stopped with INVALID MEMORY READ in the DesktopEmulator with such a BIOS: v32cc's start code did not zero the globals (fixed in v32cc 20261218-dev). With `-r -x --dirty-ram` the same cartridge fails here too. Without the option nothing changes. Documented in `--help`, the READMEs, USAGE and the manual page (three languages). Tests: `tests/run_stubbios_tests.sh` (6 new checks, now 28 with StandardBios).
 

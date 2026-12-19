@@ -73,7 +73,8 @@ static int       noextra      = FALSE;
 // The result is exactly what painting at once would give. A clear that overwrites every
 // pixel (opaque, not additive/subtractive) makes everything queued before it unnecessary, so
 // a program that clears the screen every frame never has anything to paint but its last frame.
-// Under --turbo a full queue is dropped instead of painted (gpu_skipped counts the draws).
+// Under --turbo the older half of a full queue is dropped instead of painted (gpu_skipped
+// counts the draws).
 //
 // The arithmetic below is the arithmetic of the original per-pixel blend() in the same order
 // (so the same floats): the speedups are the same results reached with fewer steps (a
@@ -97,7 +98,7 @@ typedef struct
 static pend_t    pend[PEND_MAX];
 static uint32_t  pend_n         = 0;
 uint8_t          gpu_eager      = FALSE;       // --gpu-eager: paint every command at once
-uint8_t          gpu_turbo      = FALSE;       // --turbo: a full queue is dropped, not painted
+uint8_t          gpu_turbo      = FALSE;       // --turbo: half of a full queue is dropped, not painted
 uint64_t         gpu_skipped    = 0;           // draws dropped that way
 
 static inline __attribute__((always_inline)) void  blend_px (uint8_t *dst, float r, float g, float b, float a, int32_t mode)
@@ -385,8 +386,11 @@ static pend_t  *pend_next (void)
     {
         if (gpu_turbo == TRUE)
         {
-            gpu_skipped  = gpu_skipped + pend_n;
-            pend_n       = 0;
+            // the older half goes: the newest draws, many frames of them, are what a picture shows
+            // of a program that paints over its whole screen instead of clearing it
+            gpu_skipped  = gpu_skipped + (PEND_MAX / 2);
+            pend_n       = PEND_MAX - (PEND_MAX / 2);
+            memmove (pend, pend + (PEND_MAX / 2), pend_n * sizeof (pend_t));
         }
         else
         {

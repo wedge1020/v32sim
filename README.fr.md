@@ -1087,7 +1087,7 @@ choses qui peuvent différer d'une exécution normale :
     RAM, les registres, le code de sortie et `--frame-stats`) ; ce qu'on ne voit pas, ce sont les instructions individuelles, donc le saut est désactivé
     tant que quelque chose les observerait : points d'arrêt, points de surveillance, `-w`, pas à pas et pas à pas source, `-p` et `--profile-out/-top`,
     V32TRACE, `-v` / `-D`. Une boucle qui compte ou stocke quelque chose de nouveau à chaque tour n'est jamais sautée.
-  * **Une file GPU pleine est abandonnée, pas peinte.** Si 16384 dessins sont en file sans capture d'écran ni sauvegarde entre-temps (un programme
+  * **La moitié la plus ancienne d'une file GPU pleine est abandonnée, pas peinte.** Si 16384 dessins sont en file sans capture d'écran ni sauvegarde entre-temps (un programme
     qui n'efface jamais), les plus anciens sont abandonnés. Rien de ce que le programme peut observer ne change (la comptabilité des dessins, la console texte,
     les compteurs et traces du GPU utilisent les commandes, pas les pixels), mais une `screenshot` ou `save` ultérieure ne montre que ce qui a été mis
     en file depuis, et le dit (`warning: --turbo skipped N draws`). Les programmes qui effacent leur écran, et toute exécution
