@@ -288,7 +288,8 @@ Mandatory arguments to long options are mandatory for short options too.
                            (default 2026,0,0) instead of the host clock (reproducible runs)
      --seed=N              seed the RNG_CurrentValue generator with N at startup
      --tty                 full-screen interactive mode: the text console on this terminal, keys
-                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger
+                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
+                           Ctrl-\ = real time <-> as fast as possible (--fast)
      --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)
      --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console
      --console             print the BIOS-font text screen when the run ends
@@ -907,7 +908,10 @@ repintada cuando cambia el texto) y tus teclas yendo a un v32kbd emulado, de mod
 programa de texto como v32nix o V32DOS se puede usar ahí mismo. Necesita un
 terminal en stdin y stdout. **Ctrl-]** pasa al indicador del depurador
 (se devuelve el terminal; la última pantalla queda como texto en el historial de desplazamiento);
-`continue` vuelve al programa. Ctrl-C y las demás teclas de control van al
+`continue` vuelve al programa. **Ctrl-\\** alterna entre la velocidad propia de la consola
+(60 cuadros por segundo) y `--fast`, de ida y vuelta (el pie dice cuál da la próxima pulsación): compilar en
+v32nix tarda 20 segundos a la velocidad real y cerca de uno rápido; las animaciones y los temporizadores
+necesitan la real. Ctrl-C y las demás teclas de control van al
 programa, no a v32sim. El programa debe leer un v32kbd en ese puerto de mando
 (biblioteca `v32kbd_init` / `v32io`); uno que lea el teclado en pantalla de la
 fuente de teclas por defecto de v32term no verá tus teclas.

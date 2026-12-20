@@ -557,16 +557,21 @@ static void  tty_leave (void)
     }
 }
 
+static uint32_t  tty_real_us  = 0;        // the frame time to go back to when Ctrl-\ ends fast mode (0: not toggled yet)
+
 static void  tty_paint (void)
 {
     size_t  n     = 0;
     char   *text  = gpu_console_render (1, &n);
-    char    foot[] = "\033[J\033[7m v32sim: Ctrl-] = debugger \033[0m";
+    char    foot[96];
+    int     fl;
 
     if (text == NULL)  return;
+    fl = snprintf (foot, sizeof (foot), "\033[J\033[7m v32sim: Ctrl-] = debugger, Ctrl-\\ = %s \033[0m",
+                   (frame_us == 0) ? "real time (now FAST)" : "fast (now real time)");
     tty_write ("\033[H", 3);
     tty_write (text, n);
-    tty_write (foot, sizeof (foot) - 1);
+    tty_write (foot, (size_t) fl);
     free (text);
 }
 
@@ -749,7 +754,14 @@ static void  source_poll (void)
     // Ctrl-] from a terminal is not for the program: it asks for the debugger
     for (i = 0; i < n; i = i + 1)
     {
-        if ((kbd.istty != 0) && (buf[i] == V32KBD_ATTENTION))
+        if ((kbd.istty != 0) && (tty_on != 0) && (buf[i] == V32KBD_SPEED))
+        {
+            // Ctrl-\ (--tty): a compile takes 20 s at the console's own speed; this drops the 60 frames/s limit, and the next one puts it back
+            if (frame_us != 0)  { tty_real_us = frame_us;  frame_us = 0; }
+            else                { frame_us = (tty_real_us != 0) ? tty_real_us : 1000000 / 60; }
+            tty_dirty  = 1;
+        }
+        else if ((kbd.istty != 0) && (buf[i] == V32KBD_ATTENTION))
         {
             fprintf (stdout, "\n[v32kbd] attention (Ctrl-])\n");
             runflag  = FALSE;

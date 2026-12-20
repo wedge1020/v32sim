@@ -283,7 +283,8 @@ Mandatory arguments to long options are mandatory for short options too.
                            (default 2026,0,0) instead of the host clock (reproducible runs)
      --seed=N              seed the RNG_CurrentValue generator with N at startup
      --tty                 full-screen interactive mode: the text console on this terminal, keys
-                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger
+                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
+                           Ctrl-\ = real time <-> as fast as possible (--fast)
      --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)
      --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console
      --console             print the BIOS-font text screen when the run ends
@@ -905,7 +906,10 @@ alternatif, repeint quand le texte change) et vos touches envoyées à un
 v32kbd émulé, de sorte qu'un programme texte tel que v32nix ou V32DOS peut être utilisé directement là. Il
 a besoin d'un terminal sur stdin et stdout. **Ctrl-]** part vers l'invite du débogueur
 (le terminal est rendu ; le dernier écran reste dans l'historique de défilement sous forme de texte) ;
-`continue` retourne au programme. Ctrl-C et les autres touches de contrôle vont au
+`continue` retourne au programme. **Ctrl-\\** bascule entre la vitesse propre de la console
+(60 images par seconde) et `--fast`, dans les deux sens (le pied de page dit laquelle donne la prochaine pression) : une
+compilation dans v32nix prend 20 secondes à la vitesse réelle et environ une seconde en rapide ; les animations et les
+minuteries ont besoin de la réelle. Ctrl-C et les autres touches de contrôle vont au
 programme, pas à v32sim. Le programme doit lire un v32kbd sur ce port de manette
 (bibliothèque `v32kbd_init` / `v32io`) ; un programme qui lit le clavier à l'écran de la
 source de touches par défaut de v32term ne verra pas vos touches.

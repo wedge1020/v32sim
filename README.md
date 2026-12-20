@@ -261,7 +261,8 @@ Mandatory arguments to long options are mandatory for short options too.
                            (default 2026,0,0) instead of the host clock (reproducible runs)
      --seed=N              seed the RNG_CurrentValue generator with N at startup
      --tty                 full-screen interactive mode: the text console on this terminal, keys
-                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger
+                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
+                           Ctrl-\ = real time <-> as fast as possible (--fast)
      --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)
      --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console
      --console             print the BIOS-font text screen when the run ends
@@ -880,7 +881,10 @@ screen, repainted when the text changes) and your keys going to an emulated
 v32kbd, so a text program such as v32nix or V32DOS can be used right there. It
 needs a terminal on stdin and stdout. **Ctrl-]** leaves for the debugger prompt
 (the terminal is given back; the last screen stays in the scrollback as text);
-`continue` returns to the program. Ctrl-C and the other control keys go to the
+`continue` returns to the program. **Ctrl-\\** switches between the console's own speed
+(60 frames a second) and `--fast`, back and forth (the footer says which one a press gives): a program such as
+v32nix's compiler takes 20 seconds at the real speed and about one second fast, while animations and timers need
+the real one. Ctrl-C and the other control keys go to the
 program, not to v32sim. The program must read a v32kbd on that gamepad port
 (`v32kbd_init` / `v32io` library); one that reads the on-screen keyboard of
 v32term's default key source will not see your keys.

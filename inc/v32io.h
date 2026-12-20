@@ -57,6 +57,7 @@
 
 #define  V32KBD_MAX_EVENTS       256      // events waiting to be delivered
 #define  V32KBD_ATTENTION        0x1D     // Ctrl-]: back to the debugger prompt
+#define  V32KBD_SPEED            0x1C     // Ctrl-\: --tty only: real time <-> as fast as possible (frame_us 0)
 
 // v32io.c
 int       v32io_kbd_attach    (int);                      // device on a gamepad port

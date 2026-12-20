@@ -164,7 +164,7 @@ check: $(BIN)
 TESTSH ?= bash
 TESTENV = if ! command -v timeout >/dev/null 2>&1; then PATH="$(CURDIR)/tests/shim:$$PATH"; export PATH; fi
 test: $(BIN)
-	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32trace_continue v32dev_server_tests; do \
+	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32trace_continue v32dev_server_tests tty_speed_tests; do \
 	    echo "$(TESTSH) tests/run_$$t.sh"; $(TESTSH) tests/run_$$t.sh; done
 
 # tests of the consolidated tools (needs V32TC, V32BIOS; ORACLE for the comparisons with the stock console logic)

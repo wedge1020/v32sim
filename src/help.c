@@ -48,7 +48,8 @@ void  usage (int8_t *program)
     fprintf (stdout, "                           (default 2026,0,0) instead of the host clock (reproducible runs)\n");
     fprintf (stdout, "     --seed=N              seed the RNG_CurrentValue generator with N at startup\n");
     fprintf (stdout, "     --tty                 full-screen interactive mode: the text console on this terminal, keys\n");
-    fprintf (stdout, "                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger\n");
+    fprintf (stdout, "                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,\n");
+    fprintf (stdout, "                           Ctrl-\\ = real time <-> as fast as possible (--fast)\n");
     fprintf (stdout, "     --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)\n");
     fprintf (stdout, "     --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console\n");
     fprintf (stdout, "     --console             print the BIOS-font text screen when the run ends\n");
