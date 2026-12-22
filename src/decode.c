@@ -1533,12 +1533,12 @@ void  decode_process (uint32_t  instruction,
 
         case FMIN:
             fvalue          = (immflag == TRUE)  ? fimmediate : FSRCREG;
-            FDSTREG         = fminf (FDSTREG, fvalue);
+            FDSTREG         = (fvalue < FDSTREG) ? fvalue : FDSTREG;   // std::min, as the console
             break;
 
         case FMAX:
             fvalue          = (immflag == TRUE)  ? fimmediate : FSRCREG;
-            FDSTREG         = fmaxf (FDSTREG, fvalue);
+            FDSTREG         = (FDSTREG < fvalue) ? fvalue : FDSTREG;   // std::max, as the console
             break;
 
         case FABS:
