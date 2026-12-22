@@ -11,12 +11,13 @@ static uint64_t get_ns(void) {
 
 // === NEW: Frame-based throttling state ===
 static uint64_t frame_start_ns = 0;
+static uint64_t deadline_ns    = 0;                     // when the frame being run is due to end
 #define CYCLES_PER_FRAME V32_CYCLES_PER_FRAME            // 250k cycles: 15 MHz at 60 frames per second
 #define FRAME_TIME_NS    (frame_us * 1000ULL)                    // ~16.67ms by default
 
 //
-// Pacing and limits (see --frame-us, --fast and --max-frames): a frame lasts at least
-// frame_us microseconds of real time (0 = run as fast as possible); with a frame limit
+// Pacing and limits (see --frame-us, --fast and --max-frames): frames are due
+// frame_us microseconds of real time apart (0 = run as fast as possible); with a frame limit
 // the simulator halts when that many frames have been completed
 //
 uint32_t  frame_us      = 1000000 / V32_FRAMES_PER_SECOND;
@@ -172,25 +173,35 @@ void update_frame(void) {
     //
     padscript_frame ();
 
-    // === NEW: Frame-based throttling with busy-wait ===
+    ////////////////////////////////////////////////////////////////////////////////////
+    //
+    // pacing: frames are due frame_us apart, on a fixed schedule. Sleeping for "what is
+    // left of this frame" would add up every late wake-up of the host (milliseconds on
+    // macOS), and a host that plays the sound would run short of it.
+    //
     uint64_t ft_t_throttle = ft_now ();
-    uint64_t now_ns = get_ns();
-    uint64_t elapsed_ns = now_ns - frame_start_ns;
 
-    if ((frame_us != 0) && (elapsed_ns < FRAME_TIME_NS)) {
-        uint64_t sleep_ns = FRAME_TIME_NS - elapsed_ns;
+    if (frame_us == 0)
+    {
+        deadline_ns = 0;
+    }
+    else
+    {
+        uint64_t now_ns = get_ns();
 
-        if (sleep_ns > 1000) {  // >1μs: use nanosleep
-            struct timespec delay = { .tv_sec = 0, .tv_nsec = sleep_ns };
+        // start of the schedule, or too far behind it to catch up (a long frame, the debugger's prompt)
+        if (deadline_ns == 0)
+            deadline_ns = frame_start_ns + FRAME_TIME_NS;
+        else
+            deadline_ns = deadline_ns + FRAME_TIME_NS;
+        if (now_ns > deadline_ns + 2 * FRAME_TIME_NS)
+            deadline_ns = now_ns;
+        if (now_ns < deadline_ns)
+        {
+            uint64_t        wait_ns = deadline_ns - now_ns;
+            struct timespec delay   = { .tv_sec = wait_ns / 1000000000ULL, .tv_nsec = wait_ns % 1000000000ULL };
+
             nanosleep(&delay, NULL);
-        } else if (sleep_ns > 0) {  // ≤1μs: busy-wait (faster than syscall)
-            uint64_t busy_start = get_ns();
-            while (get_ns() - busy_start < sleep_ns) {
-                // Optional: x86 pause hint (reduce power)
-                #ifdef __x86_64__
-                __builtin_ia32_pause();
-                #endif
-            }
         }
     }
     {

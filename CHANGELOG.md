@@ -1,6 +1,7 @@
 # Changelog
 
 ## 20261222-dev
+- **Fix: real-time runs were slow where the host wakes late** (macOS). Each frame slept for what was left of it, so every late wake-up added to the run, and a host playing the sound ran short of it. Frames are now due on a fixed schedule, so a late one is made up by the next (`src/update_sys.c`).
 - **New: sound.** The SPU now mixes the playing channels into 735 stereo samples a frame, as `V32SPU::UpdateOutputBuffer` does (16-bit sums with no clipping: a sum out of range wraps), and `--audio=FILE` writes them as a WAV file. `spu_frame_samples()` hands the frame to a host that embeds v32sim (V32toC). `tools/oracle/v32orun --audio=FILE` dumps the console logic's own output. Test: `tests/run_audio.sh TOOLS` compares the two sample for sample over random SPU programs.
 
 ## 20261220-dev
