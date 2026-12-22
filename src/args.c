@@ -82,6 +82,7 @@ void  process_args (int32_t  argc, int8_t **argv)
        { "frame-log",      required_argument, 0, 214 },
        { "gpu-trace",      required_argument, 0, 210 },
        { "spu-trace",      required_argument, 0, 211 },
+       { "audio",          required_argument, 0, 240 },
        { "trace-dump",     required_argument, 0, 212 },
        { "highlight",      required_argument, 0, 201 },
        { "screengrid",     optional_argument, 0, 202 },
@@ -391,6 +392,7 @@ void  process_args (int32_t  argc, int8_t **argv)
             case 214: frame_log_out = optarg;  break;
             case 210: gpu_trace_out = optarg;  break;
             case 211: spu_trace_out = optarg;  break;
+            case 240: audio_out = optarg;  break;
             case 212: exit (gputrace_dump (optarg));
 
             case 209: // profile-event
@@ -589,8 +591,8 @@ void  process_args (int32_t  argc, int8_t **argv)
     // An output option given without its file name takes the next argument, often the cartridge
     // (`--frame-stats bin/game.v32`), and would write over it. Refuse before anything runs.
     {
-        const char *const  outname[] = { "frame-stats", "frame-log", "gpu-trace", "spu-trace", "profile-out" };
-        const char        *outfile[5];
+        const char *const  outname[] = { "frame-stats", "frame-log", "gpu-trace", "spu-trace", "profile-out", "audio" };
+        const char        *outfile[6];
         int                k;
 
         outfile[0]                 = (const char *) frame_stats_out;
@@ -598,7 +600,8 @@ void  process_args (int32_t  argc, int8_t **argv)
         outfile[2]                 = (const char *) gpu_trace_out;
         outfile[3]                 = (const char *) spu_trace_out;
         outfile[4]                 = (const char *) profile_out;
-        for (k = 0; k < 5; k++)
+        outfile[5]                 = (const char *) audio_out;
+        for (k = 0; k < 6; k++)
         {
             if (v32_is_vircon_file (outfile[k]))
             {

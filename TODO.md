@@ -123,7 +123,7 @@ Status as of version `20261222-dev`.
     number, a register, an IOPort or a memory word; edge-triggered, checked
     after every instruction and on state changes.
   * **GPU framebuffer and `screenshot`** - software renderer, PNG writer.
-  * **SPU and VSND** - channel/sound model and loading of VSND data; no audio.
+  * **SPU and VSND** - channel/sound model and loading of VSND data; mixing, `--audio` WAV capture.
   * **MEMC** - header and size validated; changes written at every frame end;
     live **v32dev mailbox** (heartbeat, host area read back each frame,
     commit-ordered writes); `mailbox` command.
@@ -214,8 +214,7 @@ Status as of version `20261222-dev`.
     which `print`/`x`/`display`/`watch`/`expect` search first in the selected frame; struct members are named inside a variable's
     `type=` only, and are no symbols of their own. A `.asm.sym` entry without a size counts as one word.
   * **`until`** - needs the screen to change; it matches text, not colours.
-  * **Audio** - the SPU has no output; a WAV capture of the mixed channels
-    would be a natural first step.
+  * **Live audio** - `--audio=FILE` captures the mixed channels; nothing plays them as the program runs.
   * **Debug-file loader** - `load_labels()` is hand-rolled; it could be moved
     onto flex.
   * **Entry point** - should the default start be the cartridge

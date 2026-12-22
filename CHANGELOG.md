@@ -1,5 +1,8 @@
 # Changelog
 
+## 20261222-dev
+- **New: sound.** The SPU now mixes the playing channels into 735 stereo samples a frame, as `V32SPU::UpdateOutputBuffer` does (16-bit sums with no clipping: a sum out of range wraps), and `--audio=FILE` writes them as a WAV file. `spu_frame_samples()` hands the frame to a host that embeds v32sim (V32toC). `tools/oracle/v32orun --audio=FILE` dumps the console logic's own output. Test: `tests/run_audio.sh TOOLS` compares the two sample for sample over random SPU programs.
+
 ## 20261220-dev
 - **New: `--tty` Ctrl-\\ switches between real time and as fast as possible.** A v32nix compile takes 18 to 28 seconds at the console's own 60 frames a second and about one second without the limit, but `--fast` for a whole session spoils timers and animations (`bounce`, `ticker`). In `--tty` the key Ctrl-\\ (byte 0x1C, which the raw terminal gives to the program otherwise) sets the frame time to 0 and the next press puts the old one back; the footer names what a press does (`src/v32io.c`, `inc/v32io.h`). Documented in `--help`, the READMEs and the manual page (three languages). Test: `tests/run_tty_speed_tests.sh` (a pseudo-terminal: 240 frames take 4.0 s, 0.2 s after one press, 4.0 s after two), in `make test`. Found with v32nix (CSCS2730's console-rate question).
 

@@ -296,6 +296,10 @@ int       spu_restore    (FILE *);
 void      spu_reset      (void);
 void      spu_write      (uint16_t, int32_t, float);
 void      spu_new_frame  (void);
+const int16_t *spu_frame_samples (void);        // the 735 stereo samples of the last frame mixed
+extern int8_t    *audio_out;                                             // audio.c: --audio=FILE
+void      audio_open     (void);
+void      audio_frame    (void);
 void      spu_sound_load (int32_t, uint32_t, uint32_t *);
 void      spu_cart_insert (uint32_t);
 void      spu_cart_remove (void);

@@ -68,6 +68,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --v32dev-host=N=SPEC  serve channel N of the card's v32dev mailbox natively: storage:FILE[,bytes][,ro][,sector=N][,create=S],\n");
     fprintf (stdout, "                           serial:stdio|echo[,hup=N]|tcp=PORT[,in=FILE][,out=FILE][,hangup]; --v32dev-host-force formats over other data.\n");
     fprintf (stdout, "                           Environment: V32DEV_SERVER=1 serves V32DEV_CH0..3 (a SPEC each; the option wins) with the mailbox in memory only\n");
+    fprintf (stdout, "     --audio=FILE          write the sound the program makes to a WAV file (44100 Hz stereo)\n");
     fprintf (stdout, "     --gpu-trace=FILE      record the program's GPU port writes by frame (binary, docs/TRACE-FORMAT.md); --spu-trace=FILE: SPU\n");
     fprintf (stdout, "     --trace-dump=FILE     print a trace file as text and exit\n");
     fprintf (stdout, "     --profile-by=KIND     address (default) or function: with function, --profile-top and the text\n");

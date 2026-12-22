@@ -28,6 +28,7 @@
 //    -b          per-frame cycle counts: "FC <frame> <cycles> <overrun 0/1>" (what v32lua's v32bench printed)
 //    -q          no per-frame overrun lines (the HEAP lines stay)  --memc FILE   memory card file (console mode; made if missing)
 //    --date Y,D --time S   set the clock    --cfi=x86|arm --cfi-log --spu-state --no-memcard --fixed-time --trail=N
+//    --audio=FILE  (CONSOLE mode) the console's sound output, raw 16-bit stereo, 735 samples a frame
 //    (--no-memcard matters in BARE mode only, where the stand-in card is otherwise present: the card's memory then faults, as on
 //     the console without one. In CONSOLE mode there is no card unless --memc FILE is given.)
 //                                           (the environment variables V32_CFI, V32_CFI_LOG, V32_SPU_STATE,
@@ -1011,6 +1012,7 @@ int main(int argc, char** argv)
     install_callbacks(NoLog);              // ProcessHLT logs "CPU halted"; the STATUS line says it
     bool bench = false, dirty = false, quiet = false, canon = false, bpwatch = false, asbios = false;
     bool spu_state = false, no_memcard = false, fixed_time = false;
+    FILE* audio = nullptr;
     const char *vbin = nullptr, *asmf = nullptr, *bios = nullptr, *cart = nullptr, *memc = nullptr, *profpath = nullptr, *keys = nullptr;
     int profstart = 0, frames = -1, year = -1, day = 0, seconds = -1;
     long long maxcycles = -1;
@@ -1061,6 +1063,9 @@ int main(int argc, char** argv)
         else if (a == "--no-memcard") no_memcard = true;
         else if (a == "--fixed-time") fixed_time = true;
         else if (a.rfind("--trail=", 0) == 0) trailn = atoi(a.c_str() + 8);
+        else if (a.rfind("--audio=", 0) == 0) {                     // the console's sound, raw s16le stereo
+            if (!(audio = v32_fopen_out(a.c_str() + 8, "wb"))) { fprintf(stderr, "v32orun: cannot write %s\n", a.c_str() + 8); return 2; }
+        }
         else if (a[0] == '-' && a.size() > 1) { fprintf(stderr, "v32orun: unknown option %s\n", a.c_str()); return 2; }
         else vbin = argv[i];
     }
@@ -1247,6 +1252,7 @@ int main(int argc, char** argv)
         con.Timer.ChangeFrame(); CPU.ChangeFrame();
         if (bare) { g_gpu_rem = g_gpu_capacity; PAD.frame(); }       // V32GPU::ChangeFrame
         else { con.GPU.ChangeFrame(); con.SPU.ChangeFrame(); con.GamepadController.ChangeFrame(); }
+        if (audio && !bare) { SPUOutputBuffer b; con.GetFrameSoundOutput(b); fwrite(b.Samples, 4, Constants::SPUSamplesPerFrame, audio); }
         auto pe = pad.find(g_frame);
         if (pe != pad.end()) for (auto& e : pe->second) {
             if (bare) PAD.state[0][e.first] = e.first == 0 ? (e.second > 0 ? 1 : 0) : (e.second > 0 ? 1 : -1);

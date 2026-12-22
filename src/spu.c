@@ -1,13 +1,15 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// spu.c: model of the Vircon32 sound processing unit (without audio output)
+// spu.c: model of the Vircon32 sound processing unit
 //
 // Keeps the sound table (BIOS sound + up to 1024 cartridge sounds), the 16 channels,
 // and implements the SPU port semantics of DesktopEmulator (ConsoleLogic/V32SPU.cpp,
 // V32SPUWriters.cpp): selection pointers, clamping, read-only ports, play/pause/stop
 // commands, and per-frame playback (position advance, looping, stop at end of sound).
-// No samples are mixed or played; the point is that programs observe the same port
-// behaviour they would on the console (channel state, position, and so on).
+// Each frame the playing channels are mixed into 735 stereo samples, as the console does
+// (UpdateOutputBuffer), so programs observe the same port behaviour and the same sound.
+// v32sim does not play them: --audio=FILE writes them out (audio.c), and V32toC's host
+// reads them with spu_frame_samples().
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 #include "defines.h"
@@ -42,6 +44,7 @@ static sound_t    sounds[SPU_MAX_SOUNDS];
 static sound_t    biossound;
 static channel_t  channels[SPU_CHANNELS];
 static uint32_t   loaded_sounds   = 0;
+static int16_t    mix[SPU_SAMPLES_PER_FRAME * 2];    // this frame's output: left, right
 static int32_t    selsound        = -1;
 static int32_t    selchannel      = 0;
 
@@ -129,6 +132,7 @@ void  spu_reset (void)
 
     selsound    = -1;
     selchannel  = 0;
+    memset (mix, 0, sizeof (mix));
     for (i = 0; i < SPU_CHANNELS; i = i + 1)
     {
         channels[i].state     = SPUChannelState_Stopped;
@@ -363,26 +367,45 @@ static void  spu_write_impl (uint16_t port, int32_t i32, float f32)
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// spu_new_frame(): advance every playing channel by one frame of samples
+// spu_new_frame(): mix every playing channel into one frame of samples, advancing it
 //
+// The sum is kept in 16 bits and each channel's contribution is truncated into it, with no
+// clipping: a sum out of range wraps around, as in the console's build on x86 and ARM.
+//
+static void  mix_sample (int16_t *out, float volume, int16_t in)
+{
+    *out  = (int16_t) (int32_t) ((float) *out + volume * (float) in);
+}
+
 static void  spu_new_frame_impl (void)
 {
     int  i  = 0;
     int  n  = 0;
 
+    memset (mix, 0, sizeof (mix));
     for (i = 0; i < SPU_CHANNELS; i = i + 1)
     {
-        channel_t  *c  = &channels[i];
-        sound_t    *s  = NULL;
+        channel_t  *c       = &channels[i];
+        sound_t    *s       = NULL;
+        float       volume  = 0.0f;
 
         if (c -> state != SPUChannelState_Playing)
         {
             continue;
         }
-        s  = sound_ptr (c -> sound);
+        s       = sound_ptr (c -> sound);
+        volume  = SPUP(SPU_GlobalVolume) -> value.f32 * c -> volume;
         for (n = 0; n < SPU_SAMPLES_PER_FRAME; n = n + 1)
         {
             double  prev  = c -> position;
+
+            if (s -> samples != NULL)
+            {
+                uint32_t  w  = s -> samples[(int32_t) prev];
+
+                mix_sample (&mix[2 * n],     volume, (int16_t) (w & 0xFFFF));
+                mix_sample (&mix[2 * n + 1], volume, (int16_t) (w >> 16));
+            }
 
             c -> position  = c -> position + c -> speed;
             if ((c -> loop) && (s -> loopend > s -> loopstart))
@@ -501,5 +524,11 @@ void  spu_new_frame (void)
     uint64_t  t0  = ft_now ();
 
     spu_new_frame_impl ();
+    audio_frame ();                      // --audio
     ft_spu (t0);
+}
+
+const int16_t  *spu_frame_samples (void)
+{
+    return (mix);
 }

@@ -10,10 +10,10 @@ paso, instrucción por instrucción, inspeccionar y modificar registros, memoria
 IOPorts, poner puntos de ruptura y puntos de vigilancia, perfilar la ejecución
 y manejar la máquina desde archivos de órdenes para pruebas automatizadas.
 
-No es un reproductor: no hay ventana ni salida de audio. Modela la CPU, el
+No es un reproductor: no hay ventana ni audio en vivo (`--audio=ARCHIVO` escribe el sonido en un WAV). Modela la CPU, el
 sistema de memoria, los IOPorts, una GPU por software (de modo que `screenshot`
 puede escribir la pantalla en un PNG) y una SPU (estado de canales y de sonido,
-pero no se reproduce nada) con la fidelidad suficiente para estudiar, depurar y
+y las muestras mezcladas) con la fidelidad suficiente para estudiar, depurar y
 trastear con software de Vircon32, y para automatizar las pruebas de cartuchos.
 
 ## Estado actual
@@ -42,7 +42,7 @@ trastear con software de Vircon32, y para automatizar las pruebas de cartuchos.
   `screenshot` lo escribe en un PNG
 - **SPU**: 16 canales con selección de sonido, volumen, velocidad, bucle y estado
   de posición que avanzan cada cuadro, y se cargan los datos VSND de la BIOS y
-  del cartucho; no hay salida de audio
+  del cartucho, y se mezclan; `--audio=ARCHIVO` escribe el resultado en un WAV
 - **Tarjeta de memoria**: se validan la cabecera `V32-MEMC` y el tamaño; los
   cambios llegan al archivo al final de cada cuadro (así que un simulador
   terminado a la fuerza pierde como mucho un cuadro), como hace el
@@ -307,6 +307,7 @@ Mandatory arguments to long options are mandatory for short options too.
      --v32dev-host=N=SPEC  serve channel N of the card's v32dev mailbox natively: storage:FILE[,bytes][,ro][,sector=N][,create=S],
                            serial:stdio|echo[,hup=N]|tcp=PORT[,in=FILE][,out=FILE][,hangup]; --v32dev-host-force formats over other data.
                            Environment: V32DEV_SERVER=1 serves V32DEV_CH0..3 (a SPEC each; the option wins) with the mailbox in memory only
+     --audio=FILE          write the sound the program makes to a WAV file (44100 Hz stereo)
      --gpu-trace=FILE      record the program's GPU port writes by frame (binary, docs/TRACE-FORMAT.md); --spu-trace=FILE: SPU
      --trace-dump=FILE     print a trace file as text and exit
      --profile-by=KIND     address (default) or function: with function, --profile-top and the text
@@ -1261,7 +1262,7 @@ lista. Desde el indicador, los puertos se pueden manipular con `set` e inspeccio
 
 ## Limitaciones conocidas y funciones previstas
 
-- **SPU**: sin salida de audio (tampoco captura a WAV)
+- **SPU**: sin audio en vivo; `--audio=ARCHIVO` lo captura
 - **Renderizado**: la rasterización de quads rotados y escalados del renderizador por software no se ha comparado con la salida de OpenGL
   (`docs/V32SIMGAPS.md` G14); `INT_MIN / -1` es indefinido en el anfitrión y difiere de la consola (G12); los desplazamientos de 32 o más también son indefinidos en el anfitrión, pero coinciden con la consola en x86-64
 - **Consola de texto**: solo se capturan, como caracteres, los dibujos con la textura de la BIOS; se ignoran el alfa, el parpadeo y el color de borrado del invitado, y

@@ -730,6 +730,7 @@ int32_t   main (int32_t  argc, char **argv)
         v32io_term_resume ();
     }
 
+    audio_open ();                       // --audio: the file exists even if no frame ends
     while ((action                    != INPUT_QUIT) &&
            (haltflag                  == FALSE))
     {
