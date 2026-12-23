@@ -7,7 +7,7 @@
 static struct { unsigned char *data; size_t size; char name[1024]; } image[2];     // BIOS, cartridge
 static char    card[1024], message[512];
 static int     on, trapped;
-int            v32core_halted;
+int            v32core_halted, v32core_expected;
 static jmp_buf trap;
 
 const char *v32_error(void) { return message; }
@@ -51,6 +51,20 @@ static int load(int i, const char *name, const void *data, size_t size)
 
 int v32_load_bios(const char *name, const void *data, size_t size) { return load(0, name, data, size); }
 int v32_load_cart(const char *name, const void *data, size_t size) { return load(1, name, data, size); }
+void v32_expect_cart(int yes) { v32core_expected = yes != 0; }
+int v32_cart_arrived(void)
+{
+    if (!on || !v32core_expected) return fail("no cartridge is expected");
+    v32core_expected = 0;
+    if (!image[1].data) return fail("no cartridge");
+    trapped = 1;
+    if (setjmp(trap)) { trapped = 0; v32_power_off(); return 1; }
+    int ok = load_image(V32_PAGE_CART, image[1].name, image[1].data, image[1].size);
+    trapped = 0;
+    if (!ok) { v32_power_off(); return 1; }
+    cartfile = (int8_t *)image[1].name;
+    return 0;
+}
 int v32_set_card(const char *path)
 {
     if (path && strlen(path) >= sizeof card) return fail("the memory card's path is too long");
@@ -107,7 +121,7 @@ int v32_power_on(void)
     waitflag = haltflag = branchflag = frame_limit = FALSE;
     frames_run = 0;
     biosfile = (int8_t *)image[0].name;
-    cartfile = image[1].data ? (int8_t *)image[1].name : NULL;
+    cartfile = image[1].data && !v32core_expected ? (int8_t *)image[1].name : NULL;
     memcfile = card[0] ? (int8_t *)card : NULL;
     init_registers();
     init_ioports();
@@ -115,7 +129,7 @@ int v32_power_on(void)
     gpu_reset();
     spu_reset();
     int ok = load_image(V32_PAGE_BIOS, image[0].name, image[0].data, image[0].size);
-    if (ok && image[1].data) ok = load_image(V32_PAGE_CART, image[1].name, image[1].data, image[1].size);
+    if (ok && image[1].data && !v32core_expected) ok = load_image(V32_PAGE_CART, image[1].name, image[1].data, image[1].size);
     if (ok && memcfile) ok = load_memory(V32_PAGE_MEMC, memcfile);
     trapped = 0;
     if (!ok) { v32_power_off(); return 1; }
@@ -152,6 +166,7 @@ static int run(int limit)
     if (!on) return V32_OFF;
     if (v32core_halted) { end_frame(); return V32_HALTED; }     // the console goes on: clock, sound
     int how = v32hw_run(limit);
+    if (how == CPU_NEEDS_CART) return V32_NEEDS_CART;
     if (how == CPU_HLT) { v32core_halted = 1; return V32_HALTED; }
     if (how == CPU_WAIT) waitflag = TRUE;
     if (how != CPU_MORE || v32hw_cpu.cyc >= V32_MAXCYC) end_frame();

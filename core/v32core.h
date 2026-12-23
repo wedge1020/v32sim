@@ -26,8 +26,15 @@ int  v32_power_on(void);                                // from nothing, with th
 void v32_power_off(void);
 const char *v32_error(void);
 
+// A cartridge that is still loading: after v32_expect_cart(1), v32_power_on() starts the BIOS without it. The BIOS runs until
+// it looks for the cartridge; v32_run_frame() then returns V32_NEEDS_CART, and nothing moves (nor does the clock). Give the
+// cartridge to v32_load_cart() at any time, then call v32_cart_arrived(): the program cannot tell that it was not there from
+// the start. v32_expect_cart(0) gives up on it. Set the memory card before v32_power_on(), as always.
+void v32_expect_cart(int yes);
+int  v32_cart_arrived(void);
+
 // Run to the end of a frame.
-enum { V32_RAN, V32_HALTED, V32_OFF };
+enum { V32_RAN, V32_HALTED, V32_OFF, V32_NEEDS_CART };
 int  v32_run_frame(void);
 int  v32_step(int instructions);                        // debugger: run a few, ending the frame if due
 

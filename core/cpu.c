@@ -27,10 +27,13 @@ static inline int32_t shift(int32_t a, int32_t n)
     return a;
 }
 
+static int needs_cart;                                  // the program wants to know about a cartridge that is still on its way
+
 // Everything but a plain RAM access. The bus ignores the top two address bits.
 static __attribute__((noinline)) int read_other(uint32_t a, int32_t *v)
 {
     uint32_t page = (a >> 28) & 3, off = a & 0x0FFFFFFF;
+    if (page == V32_PAGE_CART && v32core_expected) { needs_cart = 1; return 0; }
     if (page != 3) {
         if (off >= memory[page].size) return 0;         // nothing in it: size 0
         *v = memory[page].data[off].i32;
@@ -49,6 +52,12 @@ static __attribute__((noinline)) int write_other(uint32_t a, int32_t v)
     if (page != 3) return 0;
     memory_set(a, (uint32_t)v, FALSE);
     return sys_error == ERROR_NONE;
+}
+
+// Does this port tell the program, or let it use, what is in the cartridge?
+static inline int port_of_cart(int port, int32_t v, int out)
+{
+    return port >> 8 == CAR_Connected >> 8 || (out && v >= 0 && (port == GPU_SelectedTexture || port == SPU_SelectedSound || port == SPU_ChannelAssignedSound));
 }
 
 static inline int port_is_float(int port)
@@ -158,10 +167,12 @@ static inline __attribute__((always_inline)) int run(int limit, int tracing)
             r[15]++; if (r[15] > RAM_FINAL_ADDR) STOP(ERROR_STACK_UNDERFLOW, next); break;
         case OP_IN:
             if (port == TIM_CycleCounter) { D = cyc; break; }
+            if (UNLIKELY(v32core_expected) && port_of_cart(port, 0, 0)) { needs_cart = 1; goto error; }
             v = IPORTGET(port);
             if (sys_error != ERROR_NONE) STOP(sys_error, next);
             D = v; break;
         case OP_OUT:
+            if (UNLIKELY(v32core_expected) && port_of_cart(port, B_, 1)) { needs_cart = 1; goto error; }
             if (port_is_float(port)) FPORTSET(port, FB); else PORTSET(port, B_);
             if (sys_error != ERROR_NONE) STOP(sys_error, next);
             break;
@@ -217,6 +228,13 @@ static inline __attribute__((always_inline)) int run(int limit, int tracing)
     goto leave;
 
 error:
+    if (needs_cart) {                                   // the same instruction again once it is in
+        needs_cart = 0;
+        sys_error = ERROR_NONE;
+        cyc--;
+        how = CPU_NEEDS_CART;
+        goto leave;
+    }
     if (tracing) {
         for (int i = 0; i < 16; i++) REG(i) = r[i];
         REG(IP) = (int32_t)pc;

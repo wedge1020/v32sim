@@ -10,7 +10,8 @@ typedef struct {
 extern v32_cpu   v32hw_cpu;
 extern v32_stats v32hw_stats;                             // hooks_none.c, or the host's own
 
-enum { CPU_MORE, CPU_WAIT, CPU_HLT, CPU_ERROR };
+enum { CPU_MORE, CPU_WAIT, CPU_HLT, CPU_ERROR, CPU_NEEDS_CART };
+extern int v32core_expected;             // v32core.c: a cartridge is on its way (v32_expect_cart)
 extern int v32core_halted;               // v32core.c: the program ran HLT
 int  v32hw_run(int limit);              // until cyc reaches limit, or something ends the frame
 #endif

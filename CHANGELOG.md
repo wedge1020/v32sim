@@ -1,5 +1,8 @@
 # Changelog
 
+## 20261223-dev, fifth build
+- **`v32core.h`: a cartridge that arrives late.** After `v32_expect_cart(1)` the BIOS starts without the cartridge; the first time it looks for it (a `CAR_` port, cartridge memory, a cartridge texture or sound), `v32_run_frame()` returns `V32_NEEDS_CART` and nothing moves until `v32_cart_arrived()`. The program sees no difference: HULLABAHUE and QASIRA give the same RAM, pictures, sound and frame statistics as with the cartridge in from the start. For web pages, which can play the BIOS during a download. v32sim itself does not use it and behaves as before.
+
 ## 20261223-dev, fourth build
 - **`--v32kbd` and `kbd attach` without a port now mean port 2, the third gamepad (was 0), and `--v32mouse` and `mouse attach` port 3, the fourth (was 1).** So do `--tty` and `--kbd-input` without `--v32kbd=N`. It is where v32nix (`KBD_GAMEPAD`), V32DOS (`DOS_KBD_PORT`), v32emu and `tools/v32sim-session.py` have the keyboard. Scripts that name the port are not affected; one that relied on the old default needs `--v32kbd=0`. The numbers are `V32KBD_PORT` and `V32MOUSE_PORT` in `inc/v32io.h`.
 
