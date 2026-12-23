@@ -1,3 +1,7 @@
+#ifdef HOOKS_out
+FILE  *v32_stdout (void) { return (v32_real_stdout ()); }
+FILE  *v32_stderr (void) { return (v32_real_stderr ()); }
+#endif
 #include "defines.h"
 #include "devhost.h"
 ////////////////////////////////////////////////////////////////////////////////////////

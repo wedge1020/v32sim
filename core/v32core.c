@@ -6,7 +6,8 @@
 
 static struct { unsigned char *data; size_t size; char name[1024]; } image[2];     // BIOS, cartridge
 static char    card[1024], message[512];
-static int     on, halted, trapped;
+static int     on, trapped;
+int            v32core_halted;
 static jmp_buf trap;
 
 const char *v32_error(void) { return message; }
@@ -78,7 +79,7 @@ static const int nports[NUM_PORT_CATEGORIES] = { NUM_TIM_PORTS, NUM_RNG_PORTS, N
 void v32_power_off(void)
 {
     if (on) v32trace_write();                           // a V32TRACE session ends here
-    on = halted = 0;
+    on = v32core_halted = 0;
     if (memory && ioports)
         for (int page = V32_PAGE_BIOS; page <= V32_PAGE_MEMC; page++)
             if (memory[page].data) unload_memory(page);
@@ -149,9 +150,9 @@ static void end_frame(void)
 static int run(int limit)
 {
     if (!on) return V32_OFF;
-    if (halted) { end_frame(); return V32_HALTED; }     // the console goes on: clock, sound
+    if (v32core_halted) { end_frame(); return V32_HALTED; }     // the console goes on: clock, sound
     int how = v32hw_run(limit);
-    if (how == CPU_HLT) { halted = 1; return V32_HALTED; }
+    if (how == CPU_HLT) { v32core_halted = 1; return V32_HALTED; }
     if (how == CPU_WAIT) waitflag = TRUE;
     if (how != CPU_MORE || v32hw_cpu.cyc >= V32_MAXCYC) end_frame();
     return V32_RAN;

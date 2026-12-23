@@ -33,6 +33,9 @@ core/                the console (v32core), shared with v32emu and V32toC: nothi
                      through core/hooks.h (`make core` builds it alone, which shows a stray call when v32emu links)
 devices/             v32kbd, v32mouse and the v32dev host, shared with v32emu: no terminal, no waiting; files and sockets only
                      through devices/hostio.h (`make core` makes libv32devices.a of it)
+src/simloop.c        the run loop in two halves, sim_before() and sim_after(); main.c has the loop and the prompt
+src/simlib.c         the debugger for v32emu (inc/v32debug.h, libv32debug.a = src/ with V32_DEBUGLIB): in there stdout, stderr and
+                     exit() are the host's (inc/simout.h), so print with fprintf (stdout, ...) and never keep a copy of stdout
 src/ inc/            the simulator (README "Project Layout"); gen/ is the flex/bison output, checked in
 tools/               scripts for people who test other projects with v32sim (docs/TOOLS.md)
   v32mkcart.sh         C/C++/Lua/asm -> cartridge with debug files (v32cc/v32c++/v32lua + v32as, optional v32opt -O, or the stock tools)

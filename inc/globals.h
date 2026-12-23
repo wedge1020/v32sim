@@ -282,6 +282,7 @@ void      fmemory_set    (uint32_t,    float,       uint8_t);
 void      init_registers (void);
 void      sigcrash       (int32_t);
 void      source_add_root (const char *);
+void      source_forget  (void);
 const char *source_line  (const char *, uint32_t);
 void      source_overlay (uint32_t);
 uint8_t   state_save     (const char *);
@@ -375,6 +376,7 @@ extern uint32_t   gpustat_quads, gpustat_flushes, gpustat_pending;
 void      v32trace_mark  (const char *);
 void      perf_reset (void);
 void      perf_skip_frames (uint32_t);
+void      perf_last_frame (uint32_t *);                   // four counters of the frame that has just ended
 const char *perf_csv_header (void);
 void      perf_csv_row (FILE *);
 void      perf_regions (FILE *, const char *, int);
@@ -446,6 +448,12 @@ void      runctl_expect_stat    (const char *, const char *, const char *);
 void      runctl_expect_console (const char *, uint32_t);
 void      status_printf  (const char *, ...);
 uint8_t   prompt         (uint32_t);
+uint8_t   prompt_line   (uint8_t *, uint32_t);                 // a command that has been read
+
+enum { SIM_GO, SIM_PROMPT, SIM_END };                    // simloop.c
+uint8_t   sim_before    (void);
+void      sim_show      (void);
+void      sim_after     (void);
 linked_l *find_label     (linked_l *,  int8_t *);
 linked_l *find_value     (linked_l *,  uint32_t);
 linked_l *find_label_at  (linked_l *,  uint32_t);

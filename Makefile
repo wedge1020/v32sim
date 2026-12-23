@@ -156,11 +156,21 @@ $(OBJDIR) $(BINDIR):
 #   Link it before libv32core.a; a program that calls none of it gets none of it.
 LIBDIR  ?= $(OBJDIR)/lib
 AR      ?= ar
-HOOKGROUPS = host perf turbo trace gputrace shots pad audio time state v32io devhost
+HOOKGROUPS = out host perf turbo trace gputrace shots pad audio time state v32io devhost
 LIBOBJ  = $(patsubst $(COREDIR)/%.c,$(LIBDIR)/%.o,$(CORESRC) $(COREDIR)/cpu.c $(COREDIR)/v32core.c) $(HOOKGROUPS:%=$(LIBDIR)/none_%.o)
-LIBFLAGS = -w --std=gnu18 -funsigned-char $(OPT) -ffp-contract=off -fwrapv -fno-strict-aliasing $(CORE_CFLAGS)
+LIBFLAGS = -include $(CURDIR)/$(INCDIR)/simout.h -w --std=gnu18 -funsigned-char $(OPT) -ffp-contract=off -fwrapv -fno-strict-aliasing $(CORE_CFLAGS)
 DEVOBJ  = $(patsubst $(DEVDIR)/%.c,$(LIBDIR)/dev_%.o,$(DEVSRC))
-core: $(LIBDIR)/libv32core.a $(LIBDIR)/libv32devices.a
+# libv32debug.a is the simulator's debugger for such a program (inc/v32debug.h): src/ without what is about being a program
+#   in a terminal. It comes before the other two.
+DBGSRC  = $(filter-out $(addprefix $(SRCDIR)/,main.c args.c pace.c v32io.c signal.c),$(SRC)) $(GENSRC)
+DBGOBJ  = $(patsubst %.c,$(LIBDIR)/dbg_%.o,$(notdir $(DBGSRC)))
+DBGFLAGS = -DV32_DEBUGLIB -DV32_NO_READLINE -DYY_NO_UNISTD_H -I$(OBJDIR)
+vpath %.c $(SRCDIR) $(OBJDIR)
+$(LIBDIR)/dbg_%.o: %.c $(GENHDR) $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
+	$(CC) $(LIBFLAGS) $(DBGFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
+$(LIBDIR)/libv32debug.a: $(DBGOBJ)
+	rm -f $@ && $(AR) rcs $@ $(DBGOBJ)
+core: $(LIBDIR)/libv32core.a $(LIBDIR)/libv32devices.a $(LIBDIR)/libv32debug.a
 $(LIBDIR)/libv32devices.a: $(DEVOBJ)
 	rm -f $@ && $(AR) rcs $@ $(DEVOBJ)
 $(LIBDIR)/libv32core.a: $(LIBOBJ)

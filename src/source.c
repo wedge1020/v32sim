@@ -45,6 +45,11 @@ static void  cache_clear (void)
     cachenext  = 0;
 }
 
+void  source_forget (void)                                // the files may have changed
+{
+    cache_clear ();
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // source_add_root(): remember a directory to resolve debug-file names against
@@ -80,6 +85,13 @@ static FILE  *open_source (const char *name)
         snprintf (path, sizeof (path), "%s/%s", roots[i], name);
         fptr  = fopen (path, "r");
     }
+#ifdef V32_DEBUGLIB
+    // a web page has the files without their folders
+    if ((fptr == NULL) && (strrchr (name, '/') != NULL))
+    {
+        return (open_source (strrchr (name, '/') + 1));
+    }
+#endif
     return (fptr);
 }
 

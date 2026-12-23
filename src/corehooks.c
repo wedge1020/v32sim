@@ -1,5 +1,8 @@
 #include "defines.h"
 #include <stdarg.h>
+#ifdef V32_DEBUGLIB
+void  v32dbg_note_stats (void);                          // simlib.c
+#endif
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // corehooks.c: the simulator's side of core/hooks.h, as far as it is not in the file of the
@@ -7,6 +10,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
+#ifndef V32_DEBUGLIB                                     // there, they are v32core.c's
 void  v32_message (const char *format, ...)
 {
     va_list  args;
@@ -20,12 +24,16 @@ _Noreturn void  v32_fatal (int status)
 {
     exit (status);
 }
+#endif
 
 //
 // profile_frame(): the subroutine being run has used another frame
 //
 void  profile_frame (void)
 {
+#ifdef V32_DEBUGLIB
+    v32dbg_note_stats ();
+#endif
     if ((profileflag == TRUE) && (csub != NULL)) {
         csub->CYCLES = csub->CYCLES + (V32_CYCLES_PER_FRAME - csub->COUNT);
         csub->FRAMES = csub->CYCLES / V32_CYCLES_PER_FRAME;

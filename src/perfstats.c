@@ -286,6 +286,14 @@ void  perf_new_frame (void)
     }
 }
 
+void  perf_last_frame (uint32_t *c)                          // of the frame that has just ended: draws, dropped, clears, textures
+{
+    c[0]  = last[C_DRAWS];
+    c[1]  = last[C_DROPPED];
+    c[2]  = last[C_CLEARS];
+    c[3]  = last[C_TEXSW];
+}
+
 void  perf_skip_frames (uint32_t n)
 {
     skip_n  = n;

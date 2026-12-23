@@ -1,5 +1,9 @@
 # Changelog
 
+## 20261223-dev, third build
+- **The debugger is a library too: `libv32debug.a`** (`make core`; interface: `inc/v32debug.h`), for programs with a window, which cannot wait at a prompt: they run a frame at a time and hand over command lines. v32emu uses it. It takes the console over from the core's CPU between any two instructions, and gives it back. `src/simlib.c` stands in for what is about being a program in a terminal.
+- For that, the run loop of `src/main.c` is two functions in the new `src/simloop.c`, with the prompt between them, and `prompt()` has a part that takes a line (`prompt_line()`). v32sim behaves as before, at the same speed.
+
 ## 20261223-dev, second build
 - **The v32io and v32dev devices are a library too: `devices/`.** `kbd.c` (from `src/v32io.c`, which keeps the terminal and `--tty`), `mouse.c` (was `src/v32mouse.c`), `devhost.c` (was in `src/`), and `hostio.c`: the files, sockets and standard input they use, for POSIX, Windows (compiled, not run yet) and WebAssembly. `make core` also makes `libv32devices.a`; v32emu uses it. v32sim behaves as before.
 - New for programs with a window: `devices/livekeys.c` (a real keyboard on a v32kbd, with the DesktopEmulator patch's rules for keyboard layouts), `v32mouse_live()`, `devhost_attach()` on a card that is in already (`memc_serve()`), `serial:host` (the embedding program is the terminal). Test: `tests/run_livekeys_tests.sh V32IO_PROJECT` (29 layouts, 13,327 checks, the v32io project's own test).

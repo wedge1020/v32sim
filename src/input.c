@@ -171,12 +171,11 @@ static uint8_t *command_line (void)
     return (NULL);
 }
 
+static uint8_t    lastaction            = INPUT_INIT;
+
 uint8_t  prompt (uint32_t  word)
 {
-    int32_t    value                    = 0;
     static uint8_t   *input             = NULL;
-    static uint8_t    lastaction        = INPUT_INIT;
-    uint8_t    processflag              = FALSE;
 
     v32io_term_suspend ();      // the prompt takes the host terminal back (if v32kbd had it)
     runctl_reset ();            // a 'run N' or 'until' that did not finish is over
@@ -202,6 +201,17 @@ uint8_t  prompt (uint32_t  word)
         lastaction                      = INPUT_QUIT;
         return (2);
     }
+    return (prompt_line (input, word));
+}
+
+//
+// prompt_line(): a command, at the instruction 'word'. TRUE: the CPU moves on; FALSE: another command is wanted;
+// 2: quit
+//
+uint8_t  prompt_line (uint8_t *input, uint32_t  word)
+{
+    int32_t    value                    = 0;
+    uint8_t    processflag              = FALSE;
 
     ////////////////////////////////////////////////////////////////////////////////////
     //

@@ -13,6 +13,9 @@
 void      v32_message (const char *, ...);               // an error or warning, one line, for the user
 _Noreturn void  v32_fatal (int);                         // the core cannot go on: does not return
 
+// HOOKS_out: where what is printed goes (inc/simout.h; libraries only)
+//   FILE *v32_stdout (void), *v32_stderr (void)
+
 // HOOKS_host: the end of a frame, and what the debugger keeps about a ROM
 void      pace_frame     (uint64_t);                      // wait until the next frame is due; argument: ft_now() at its start
 void      profile_frame  (void);                          // the subroutine profiler
