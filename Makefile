@@ -31,6 +31,7 @@ OBJDIR  = obj
 BINDIR  = bin
 
 COREDIR = core
+DEVDIR  = devices
 
 INC     = -I$(INCDIR) -I$(COREDIR) -I$(OBJDIR)
 
@@ -80,11 +81,18 @@ LIBS := $(READLINE_LIB) $(LIBS)
 ####################################################################################
 
 SRC     = $(wildcard $(SRCDIR)/*.c)
+# files that moved out of src/ and are still there when a newer v32sim was unpacked over an older one
+MOVED   = $(wildcard $(addprefix $(SRCDIR)/,gamepad.c gpu.c ioports.c load.c memc.c memory.c register.c resources.c spu.c \
+	    update_sys.c word.c devhost.c v32mouse.c))
+ifneq ($(MOVED),)
+$(error these files are in core/ or devices/ now, and the old copies must go: git rm $(MOVED)    (or: rm -f $(MOVED)))
+endif
 GENSRC  = $(OBJDIR)/lexer.c $(OBJDIR)/parser.c $(OBJDIR)/asm_lexer.c $(OBJDIR)/asm_parser.c
 GENHDR  = $(OBJDIR)/parser.h $(OBJDIR)/asm_parser.h
 # the parts of core/ the simulator uses: its own CPU is in decode.c, its hooks are its tools
 CORESRC = $(filter-out $(addprefix $(COREDIR)/,hooks_none.c cpu.c v32core.c),$(wildcard $(COREDIR)/*.c))
-OBJ     = $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRC)) $(patsubst $(COREDIR)/%.c,$(OBJDIR)/core_%.o,$(CORESRC)) $(GENSRC:.c=.o)
+DEVSRC  = $(wildcard $(DEVDIR)/*.c)
+OBJ     = $(patsubst $(DEVDIR)/%.c,$(OBJDIR)/dev_%.o,$(DEVSRC)) $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRC)) $(patsubst $(COREDIR)/%.c,$(OBJDIR)/core_%.o,$(CORESRC)) $(GENSRC:.c=.o)
 DEPS    = $(OBJ:.o=.d)
 BIN     = $(BINDIR)/$(TARGET)
 
@@ -100,6 +108,9 @@ $(BIN): $(OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(INC) $(OBJ) -o $@ $(LIBS)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c $(GENHDR) | $(OBJDIR)
+	$(CC) $(CFLAGS) $(INC) -MMD -MP -c $< -o $@
+
+$(OBJDIR)/dev_%.o: $(DEVDIR)/%.c | $(OBJDIR)
 	$(CC) $(CFLAGS) $(INC) -MMD -MP -c $< -o $@
 
 $(OBJDIR)/core_%.o: $(COREDIR)/%.c | $(OBJDIR)
@@ -141,14 +152,21 @@ $(OBJDIR) $(BINDIR):
 # the core as a library, for programs that use core/v32core.h (v32emu, V32toC): make core [CC=...] [LIBDIR=dir]
 #   link with -I$(COREDIR) and LIBDIR/libv32core.a. Hooks (core/hooks.h) the program does not define come from
 #   hooks_none.c, one object per group. Not built with LTO, so that any compiler can link it.
+# libv32devices.a, made with it, has the keyboard, mouse, storage and serial devices (devices/; inc/v32io.h, inc/devhost.h).
+#   Link it before libv32core.a; a program that calls none of it gets none of it.
 LIBDIR  ?= $(OBJDIR)/lib
 AR      ?= ar
 HOOKGROUPS = host perf turbo trace gputrace shots pad audio time state v32io devhost
 LIBOBJ  = $(patsubst $(COREDIR)/%.c,$(LIBDIR)/%.o,$(CORESRC) $(COREDIR)/cpu.c $(COREDIR)/v32core.c) $(HOOKGROUPS:%=$(LIBDIR)/none_%.o)
 LIBFLAGS = -w --std=gnu18 -funsigned-char $(OPT) -ffp-contract=off -fwrapv -fno-strict-aliasing $(CORE_CFLAGS)
-core: $(LIBDIR)/libv32core.a
+DEVOBJ  = $(patsubst $(DEVDIR)/%.c,$(LIBDIR)/dev_%.o,$(DEVSRC))
+core: $(LIBDIR)/libv32core.a $(LIBDIR)/libv32devices.a
+$(LIBDIR)/libv32devices.a: $(DEVOBJ)
+	rm -f $@ && $(AR) rcs $@ $(DEVOBJ)
 $(LIBDIR)/libv32core.a: $(LIBOBJ)
 	rm -f $@ && $(AR) rcs $@ $(LIBOBJ)
+$(LIBDIR)/dev_%.o: $(DEVDIR)/%.c $(wildcard $(DEVDIR)/*.h $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
+	$(CC) $(LIBFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
 $(LIBDIR)/%.o: $(COREDIR)/%.c $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
 	$(CC) $(LIBFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
 $(LIBDIR)/none_%.o: $(COREDIR)/hooks_none.c $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)

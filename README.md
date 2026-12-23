@@ -113,6 +113,7 @@ software — and to automate cart testing.
 ├── LICENSE
 ├── TODO.md
 ├── core/                 the console itself (v32core): the simulator, v32emu and V32toC share it
+├── devices/              v32kbd, v32mouse and the v32dev host, shared with v32emu
 │   ├── gpu.c spu.c ioports.c memory.c memc.c gamepad.c load.c update_sys.c   the hardware, ROM loading, the end of a frame
 │   ├── hooks.h hooks_none.c   what the hardware calls that is not hardware, and empty versions for programs without it
 │   ├── cpumath.c math/   float instructions with the same result on every host

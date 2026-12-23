@@ -31,6 +31,8 @@ AGENTS.md) and `docs/TOOLS.md` (which tool for which question). The rest of this
 ```
 core/                the console (v32core), shared with v32emu and V32toC: nothing here may call the simulator except
                      through core/hooks.h (`make core` builds it alone, which shows a stray call when v32emu links)
+devices/             v32kbd, v32mouse and the v32dev host, shared with v32emu: no terminal, no waiting; files and sockets only
+                     through devices/hostio.h (`make core` makes libv32devices.a of it)
 src/ inc/            the simulator (README "Project Layout"); gen/ is the flex/bison output, checked in
 tools/               scripts for people who test other projects with v32sim (docs/TOOLS.md)
   v32mkcart.sh         C/C++/Lua/asm -> cartridge with debug files (v32cc/v32c++/v32lua + v32as, optional v32opt -O, or the stock tools)
@@ -92,6 +94,6 @@ docs/                USAGE (command-line reference; USAGE.es.md, USAGE.fr.md) TO
   Keep the release text's feature list in step with the README. Windows x86_64 is an optional job built in MSYS2's
   POSIX "MSYS" environment (unchanged sources; msys-2.0.dll and the readline/ncurses DLLs are zipped beside the binary).
   A native UCRT64/MinGW build would need a small `#ifdef _WIN32` layer first: the termios keyboard source in `src/v32io.c`
-  (console API instead), BSD sockets and `fcntl(O_NONBLOCK)` in `src/devhost.c` (winsock, `ioctlsocket`), `O_BINARY` on the
-  card and storage `open()`s (`core/memc.c`, `src/devhost.c`), `getline()` (`src/input.c`), SIGBUS (`src/main.c`,
+  (console API instead), `O_BINARY` and `pread()`/`pwrite()` for the card (`core/memc.c`; the devices' files and sockets have
+  theirs in `devices/hostio.c`), `getline()` (`src/input.c`), SIGBUS (`src/main.c`,
   `src/signal.c`), and `<regex.h>` from MSYS2's libsystre (`core/gpu.c`, link `-lsystre`).

@@ -1,5 +1,10 @@
 # Changelog
 
+## 20261223-dev, second build
+- **The v32io and v32dev devices are a library too: `devices/`.** `kbd.c` (from `src/v32io.c`, which keeps the terminal and `--tty`), `mouse.c` (was `src/v32mouse.c`), `devhost.c` (was in `src/`), and `hostio.c`: the files, sockets and standard input they use, for POSIX, Windows (compiled, not run yet) and WebAssembly. `make core` also makes `libv32devices.a`; v32emu uses it. v32sim behaves as before.
+- New for programs with a window: `devices/livekeys.c` (a real keyboard on a v32kbd, with the DesktopEmulator patch's rules for keyboard layouts), `v32mouse_live()`, `devhost_attach()` on a card that is in already (`memc_serve()`), `serial:host` (the embedding program is the terminal). Test: `tests/run_livekeys_tests.sh V32IO_PROJECT` (29 layouts, 13,327 checks, the v32io project's own test).
+- **`make` stops with the command to use when files that moved out of `src/` are still there**, as after unpacking a newer v32sim over an older one. Before, both copies were compiled, with errors about `get_word` and `wordsize`.
+
 ## 20261223-dev
 - **The console is a library now: `core/` (v32core).** The hardware (`gpu.c`, `spu.c`, `ioports.c`, `memory.c`, `memc.c`, `gamepad.c`, `load.c`, `update_sys.c`, ...) moved there from `src/`. What it calls that is not hardware is listed in `core/hooks.h`. `make core` builds `libv32core.a`, with an interface for other programs (`core/v32core.h`) and a CPU for them (`core/cpu.c`); v32emu and V32toC use it. v32sim behaves as before.
 - **Faster, and a lot less memory.** A word of memory takes 4 bytes instead of 24 (RAM: 16 MB instead of 96; textures the same), ROMs load in one go, and the GPU paints four pixels at a time with the same float operations, so the same pictures. Examples, 600 cartridge frames with `--fast` and all outputs: HULLABAHUE 9.4 to 3.7 s, QASIRA 3.0 to 0.5 s.

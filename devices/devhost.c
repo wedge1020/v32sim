@@ -1,14 +1,9 @@
 #include "defines.h"
 #include "memc.h"
 #include "devhost.h"
-#include <fcntl.h>
-#include <errno.h>
-#include <poll.h>
+#include "hostio.h"
 #include <ctype.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <arpa/inet.h>
+#include <stdarg.h>
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -80,7 +75,7 @@ typedef struct
     uint32_t   nout, cout;
     uint32_t   st_read, st_write, st_flush, st_bad;
     // serial
-    int        echo, hangup_opt, hung_up, hup_req, use_stdio;
+    int        echo, hangup_opt, hung_up, hup_req, use_stdio, use_host;
     int64_t    hup_after;
     uint64_t   received, sent;
     uint32_t  *inbox;
@@ -105,11 +100,32 @@ static uint8_t   explicit_opt = FALSE;           // some channel came from --v32
 static uint32_t  type_over[DEV_CHANNELS];
 static uint8_t   type_has[DEV_CHANNELS];
 uint8_t          devhost_force = FALSE;
-#ifndef MSG_NOSIGNAL
-#define  MSG_NOSIGNAL    0
-#endif
 #define  TCP_INBOX       16384               // words a client may have in flight towards the program
 #define  TCP_OUTBOX      65536               // bytes held for a slow client
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// errors go to stderr, and a program with a window can ask for the last one
+//
+static char  last_error[256];
+
+static void  dev_report (const char *format, ...)
+{
+    va_list  a;
+
+    va_start (a, format);
+    vsnprintf (last_error, sizeof (last_error), format, a);
+    va_end (a);
+    va_start (a, format);
+    vfprintf (stderr, format, a);
+    va_end (a);
+    last_error[strcspn (last_error, "\n")]  = '\0';
+}
+
+const char *devhost_error (void)
+{
+    return (last_error);
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -124,7 +140,7 @@ static void  push (uint32_t **buf, uint32_t *n, uint32_t *cap, const uint32_t *w
 
         if (nb == NULL)
         {
-            fprintf (stderr, "[ERROR:DEVHOST] out of memory\n");
+            dev_report ("[ERROR:DEVHOST] out of memory\n");
             exit (1);
         }
         *buf  = nb;
@@ -215,7 +231,7 @@ static int  ch_corrupt (dh_t *d, int ch)
     if (d -> warned == FALSE)
     {
         d -> warned  = TRUE;
-        fprintf (stderr, "[WARNING:DEVHOST] channel %d has corrupt ring indices\n", ch);
+        dev_report ("[WARNING:DEVHOST] channel %d has corrupt ring indices\n", ch);
     }
     return (0);
 }
@@ -325,7 +341,7 @@ static void  out_add (dh_t *d, uint32_t op, const uint32_t *w, uint32_t n)
         d -> out   = (msg_t *) realloc (d -> out, (size_t) d -> cout * sizeof (msg_t));
         if (d -> out == NULL)
         {
-            fprintf (stderr, "[ERROR:DEVHOST] out of memory\n");
+            dev_report ("[ERROR:DEVHOST] out of memory\n");
             exit (1);
         }
     }
@@ -368,7 +384,6 @@ static void  st_handle (dh_t *d, uint32_t op, const uint32_t *p, uint32_t n)
     uint32_t  k       = 0;
     uint32_t *rep     = NULL;
     uint8_t  *raw     = NULL;
-    ssize_t   r       = 0;
 
     if (n == 0)
     {
@@ -379,7 +394,7 @@ static void  st_handle (dh_t *d, uint32_t op, const uint32_t *p, uint32_t n)
     if (op == OP_FLUSH)
     {
         d -> st_flush  = d -> st_flush + 1;
-        reply2 (d, op, tag, (0 == fsync (d -> fd)) ? S_OK : S_EIO);
+        reply2 (d, op, tag, (0 == hostio_sync (d -> fd)) ? S_OK : S_EIO);
         return;
     }
     if (((op != OP_READ) && (op != OP_WRITE)) || (n < 3))
@@ -415,8 +430,7 @@ static void  st_handle (dh_t *d, uint32_t op, const uint32_t *p, uint32_t n)
         }
         else
         {
-            r  = pread (d -> fd, raw, bytes, (off_t) (sector * d -> sector_bytes));
-            if (r != (ssize_t) bytes)
+            if (0 != hostio_read (d -> fd, raw, bytes, (int64_t) (sector * d -> sector_bytes)))
             {
                 reply2 (d, op, tag, S_EIO);
             }
@@ -465,8 +479,7 @@ static void  st_handle (dh_t *d, uint32_t op, const uint32_t *p, uint32_t n)
                 raw[4*k+3]  = (uint8_t) (p[3 + k] >> 24);
             }
         }
-        r  = pwrite (d -> fd, raw, bytes, (off_t) (sector * d -> sector_bytes));
-        if (r != (ssize_t) bytes)
+        if (0 != hostio_write (d -> fd, raw, bytes, (int64_t) (sector * d -> sector_bytes)))
         {
             reply2 (d, op, tag, S_EIO);
         }
@@ -576,7 +589,7 @@ static void  load_infile (dh_t *d)
     f  = fopen (d -> infile, "rb");
     if (f == NULL)
     {
-        fprintf (stderr, "[WARNING:DEVHOST] could not read '%s'\n", d -> infile);
+        dev_report ("[WARNING:DEVHOST] could not read '%s'\n", d -> infile);
         return;
     }
     for (;;)
@@ -589,37 +602,34 @@ static void  load_infile (dh_t *d)
     fclose (f);
 }
 
-static void  read_stdin (dh_t *d)
+static void  put_bytes (dh_t *d, const uint8_t *buf, int n)
 {
-    struct pollfd  p;
-    uint8_t        buf[4096];
-    ssize_t        n  = 0;
-    ssize_t        k  = 0;
-    uint32_t       w  = 0;
+    uint32_t  w  = 0;
+    int       k  = 0;
 
-    if ((d -> use_stdio == FALSE) || (stdin_ok == FALSE) || (stdin_eof == TRUE))
-    {
-        return;
-    }
-    p.fd      = 0;
-    p.events  = POLLIN;
-    p.revents = 0;
-    if (poll (&p, 1, 0) <= 0)
-    {
-        return;
-    }
-    n  = read (0, buf, sizeof (buf));
-    if (n <= 0)
-    {
-        stdin_eof    = TRUE;
-        d -> hup_req = TRUE;                 // end of input
-        return;
-    }
     for (k = 0; k < n; k = k + 1)
     {
         w  = buf[k];
         push (&d -> inbox, &d -> nin, &d -> cin, &w, 1);
     }
+}
+
+static void  read_stdin (dh_t *d)
+{
+    uint8_t  buf[4096];
+    int      n  = 0;
+
+    if ((d -> use_stdio == FALSE) || (stdin_ok == FALSE) || (stdin_eof == TRUE))
+    {
+        return;
+    }
+    n  = hostio_stdin (buf, sizeof (buf));
+    if (n < 0)
+    {
+        stdin_eof    = TRUE;
+        d -> hup_req = TRUE;                 // end of input
+    }
+    put_bytes (d, buf, n);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -633,7 +643,7 @@ static void  tcp_drop_client (dh_t *d)
 {
     if (d -> cfd >= 0)
     {
-        close (d -> cfd);
+        hostio_hangup (d -> cfd);
     }
     d -> cfd    = -1;
     d -> ntout  = 0;
@@ -648,7 +658,7 @@ static void  tcp_close (dh_t *d)
     tcp_drop_client (d);
     if (d -> lfd >= 0)
     {
-        close (d -> lfd);
+        hostio_hangup (d -> lfd);
     }
     d -> lfd   = -1;
     d -> ever  = FALSE;
@@ -656,84 +666,47 @@ static void  tcp_close (dh_t *d)
 
 static int  tcp_open (dh_t *d, int ch)
 {
-    struct sockaddr_in  a;
-    int                 one  = 1;
-    int                 fl   = 0;
-
-    d -> lfd  = socket (AF_INET, SOCK_STREAM, 0);
-    if (d -> lfd < 0)
-    {
-        fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot create a socket\n", ch);
-        return (-1);
-    }
-    (void) setsockopt (d -> lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof (one));
-    memset (&a, 0, sizeof (a));
-    a.sin_family       = AF_INET;
-    a.sin_port         = htons ((unsigned short) d -> tcp_port);
-    a.sin_addr.s_addr  = htonl (INADDR_LOOPBACK);
-    fl  = fcntl (d -> lfd, F_GETFL, 0);
-    if ((bind (d -> lfd, (struct sockaddr *) &a, sizeof (a)) != 0) || (listen (d -> lfd, 2) != 0) ||
-        (fl < 0) || (fcntl (d -> lfd, F_SETFL, fl | O_NONBLOCK) != 0))
-    {
-        fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot listen on 127.0.0.1:%d (is the port in use?)\n", ch, d -> tcp_port);
-        close (d -> lfd);
-        d -> lfd  = -1;
-        return (-1);
-    }
+    d -> lfd    = hostio_listen (d -> tcp_port);
     d -> cfd    = -1;
     d -> ntout  = 0;
     d -> ever   = FALSE;
+    if (d -> lfd < 0)
+    {
+        dev_report ("[ERROR:DEVHOST] channel %d: cannot listen on 127.0.0.1:%d (is the port in use?)\n", ch, d -> tcp_port);
+        return (-1);
+    }
     return (0);
 }
 
 static void  tcp_flush (dh_t *d)
 {
-    ssize_t  n  = 0;
+    int  n  = 0;
 
     while ((d -> cfd >= 0) && (d -> ntout > 0))
     {
-        n  = send (d -> cfd, d -> tout, d -> ntout, MSG_NOSIGNAL);
-        if (n > 0)
-        {
-            memmove (d -> tout, d -> tout + n, d -> ntout - (uint32_t) n);
-            d -> ntout  = d -> ntout - (uint32_t) n;
-        }
-        else if ((n < 0) && ((errno == EAGAIN) || (errno == EWOULDBLOCK) || (errno == EINTR)))
+        n  = hostio_send (d -> cfd, d -> tout, (int) d -> ntout);
+        if (n == 0)
         {
             return;
         }
-        else
+        if (n < 0)
         {
             tcp_drop_client (d);
+            return;
         }
+        memmove (d -> tout, d -> tout + n, d -> ntout - (uint32_t) n);
+        d -> ntout  = d -> ntout - (uint32_t) n;
     }
 }
 
 static void  tcp_accept (dh_t *d)
 {
-    int  fd  = 0;
-    int  fl  = 0;
-    int  one = 1;
+    int  c  = 0;
 
-    for (;;)
+    while ((c = hostio_accept (d -> lfd)) >= 0)
     {
-        fd  = accept (d -> lfd, NULL, NULL);
-        if (fd < 0)
-        {
-            return;
-        }
-        fl  = fcntl (fd, F_GETFL, 0);
-        if ((fl < 0) || (fcntl (fd, F_SETFL, fl | O_NONBLOCK) != 0))
-        {
-            close (fd);
-            continue;
-        }
-        (void) setsockopt (fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof (one));
-#ifdef SO_NOSIGPIPE
-        (void) setsockopt (fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof (one));
-#endif
         tcp_drop_client (d);
-        d -> cfd   = fd;
+        d -> cfd   = c;
         d -> ever  = TRUE;
     }
 }
@@ -757,11 +730,8 @@ static void  tcp_output (dh_t *d, const uint32_t *w, uint32_t n)
 // the client's bytes, as words (at most TCP_INBOX waiting)
 static void  tcp_pump (dh_t *d)
 {
-    uint8_t   buf[512];
-    ssize_t   n    = 0;
-    ssize_t   k    = 0;
-    uint32_t  w    = 0;
-    size_t    want = 0;
+    uint8_t  buf[512];
+    int      n  = 0;
 
     if (d -> lfd < 0)
     {
@@ -773,21 +743,63 @@ static void  tcp_pump (dh_t *d)
     {
         return;
     }
-    want  = TCP_INBOX - d -> nin;
-    if (want > sizeof (buf))  want = sizeof (buf);
-    n  = recv (d -> cfd, buf, want, 0);
-    if (n > 0)
-    {
-        for (k = 0; k < n; k = k + 1)
-        {
-            w  = buf[k];
-            push (&d -> inbox, &d -> nin, &d -> cin, &w, 1);
-        }
-    }
-    else if ((n == 0) || ((errno != EAGAIN) && (errno != EWOULDBLOCK) && (errno != EINTR)))
+    n  = (int) (TCP_INBOX - d -> nin);
+    n  = hostio_recv (d -> cfd, buf, (n > (int) sizeof (buf)) ? (int) sizeof (buf) : n);
+    if (n < 0)
     {
         tcp_drop_client (d);
     }
+    put_bytes (d, buf, n);
+}
+
+// serial:host: the bytes go to and come from the program this is part of (a terminal in v32emu's web page). What
+// nobody takes is dropped from the old end
+static void  host_output (dh_t *d, const uint32_t *w, uint32_t n)
+{
+    uint32_t  k  = 0;
+
+    for (k = 0; k < n; k = k + 1)
+    {
+        if (d -> ntout == TCP_OUTBOX)
+        {
+            memmove (d -> tout, d -> tout + TCP_OUTBOX / 2, TCP_OUTBOX / 2);
+            d -> ntout  = TCP_OUTBOX / 2;
+        }
+        d -> tout[d -> ntout]  = (uint8_t) (w[k] & 0xFF);
+        d -> ntout             = d -> ntout + 1;
+    }
+}
+
+int  devhost_host_put (int ch, const uint8_t *buf, int n)
+{
+    if ((devhost_serves (ch) == FALSE) || (dh[ch].use_host == FALSE) || (dh[ch].nin >= TCP_INBOX))
+    {
+        return (0);
+    }
+    if (n > (int) (TCP_INBOX - dh[ch].nin))
+    {
+        n  = (int) (TCP_INBOX - dh[ch].nin);
+    }
+    put_bytes (dh + ch, buf, n);
+    return (n);
+}
+
+int  devhost_host_get (int ch, uint8_t *buf, int n)
+{
+    dh_t  *d  = dh + ch;
+
+    if ((ch < 0) || (ch >= DEV_CHANNELS) || (d -> use_host == FALSE))
+    {
+        return (0);
+    }
+    if (n > (int) d -> ntout)
+    {
+        n  = (int) d -> ntout;
+    }
+    memcpy (buf, d -> tout, (size_t) n);
+    memmove (d -> tout, d -> tout + n, d -> ntout - (uint32_t) n);
+    d -> ntout  = d -> ntout - (uint32_t) n;
+    return (n);
 }
 
 static int  se_poll (dh_t *d, int ch)
@@ -834,6 +846,7 @@ static int  se_poll (dh_t *d, int ch)
         d -> received  = d -> received + got_n;
         sink_words (d, got, got_n);
         if (d -> tcp_port != 0)  tcp_output (d, got, got_n);
+        if (d -> use_host == TRUE)  host_output (d, got, got_n);
         if (d -> echo == TRUE)
         {
             push (&d -> inbox, &d -> nin, &d -> cin, got, got_n);
@@ -911,7 +924,7 @@ static int  parse_spec (int ch, const char *eq)
     {
         if ((rest == NULL) || (rest[0] == 0) || (rest[0] == ','))
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: storage needs a file\n", ch);
+            dev_report ("[ERROR:DEVHOST] channel %d: storage needs a file\n", ch);
             goto bad;
         }
         // the options are taken from the right, what is left is the file name (which can have commas)
@@ -926,7 +939,7 @@ static int  parse_spec (int ch, const char *eq)
             {
                 if ((parse_u (tok + 7, &v) == 0) || (v < 1) || (v > MSG_MAX - 4))
                 {
-                    fprintf (stderr, "[ERROR:DEVHOST] channel %d: bad sector size in \"%s\"\n", ch, tok);
+                    dev_report ("[ERROR:DEVHOST] channel %d: bad sector size in \"%s\"\n", ch, tok);
                     goto bad;
                 }
                 d -> sector_words  = (uint32_t) v;
@@ -935,7 +948,7 @@ static int  parse_spec (int ch, const char *eq)
             {
                 if ((parse_u (tok + 7, &v) == 0) || (v < 0) || (v > 0x7FFFFFFF))
                 {
-                    fprintf (stderr, "[ERROR:DEVHOST] channel %d: bad sector count in \"%s\"\n", ch, tok);
+                    dev_report ("[ERROR:DEVHOST] channel %d: bad sector count in \"%s\"\n", ch, tok);
                     goto bad;
                 }
                 d -> create  = v;
@@ -948,7 +961,7 @@ static int  parse_spec (int ch, const char *eq)
         }
         if (rest[0] == 0)
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: storage needs a file\n", ch);
+            dev_report ("[ERROR:DEVHOST] channel %d: storage needs a file\n", ch);
             goto bad;
         }
         snprintf (d -> path, sizeof (d -> path), "%s", rest);
@@ -959,7 +972,7 @@ static int  parse_spec (int ch, const char *eq)
         d -> max_sectors  = (MSG_MAX - 4) / d -> sector_words;
         if (d -> max_sectors < 1)
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: sector size is too big (at most %d words)\n", ch, MSG_MAX - 4);
+            dev_report ("[ERROR:DEVHOST] channel %d: sector size is too big (at most %d words)\n", ch, MSG_MAX - 4);
             goto bad;
         }
     }
@@ -967,12 +980,13 @@ static int  parse_spec (int ch, const char *eq)
     {
         if ((rest == NULL) || (rest[0] == 0))
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: serial needs echo[,hup=N], stdio or tcp=PORT\n", ch);
+            dev_report ("[ERROR:DEVHOST] channel %d: serial needs echo[,hup=N], stdio or tcp=PORT\n", ch);
             goto bad;
         }
         for (tok = strtok_r (rest, ",", &save); tok != NULL; tok = strtok_r (NULL, ",", &save))
         {
             if (0 == strcmp (tok, "stdio"))               { d -> use_stdio = TRUE; }
+            else if (0 == strcmp (tok, "host"))           d -> use_host = TRUE;
             else if (0 == strcmp (tok, "echo"))           d -> echo = TRUE;
             else if (0 == strcmp (tok, "hangup"))         d -> hangup_opt = TRUE;
             else if ((0 == strncmp (tok, "hup=", 4)) && parse_u (tok + 4, &v) && (v >= 0))   d -> hup_after = v;
@@ -980,7 +994,7 @@ static int  parse_spec (int ch, const char *eq)
             {
                 if ((parse_u (tok + 4, &v) == 0) || (v < 1) || (v > 65535))
                 {
-                    fprintf (stderr, "[ERROR:DEVHOST] channel %d: bad TCP port in \"%s\"\n", ch, tok);
+                    dev_report ("[ERROR:DEVHOST] channel %d: bad TCP port in \"%s\"\n", ch, tok);
                     goto bad;
                 }
                 d -> tcp_port  = (int) v;
@@ -989,26 +1003,26 @@ static int  parse_spec (int ch, const char *eq)
             else if (0 == strncmp (tok, "out=", 4))       snprintf (d -> outfile, sizeof (d -> outfile), "%s", tok + 4);
             else
             {
-                fprintf (stderr, "[ERROR:DEVHOST] channel %d: unknown serial option: %s\n", ch, tok);
+                dev_report ("[ERROR:DEVHOST] channel %d: unknown serial option: %s\n", ch, tok);
                 goto bad;
             }
         }
         if ((d -> use_stdio == FALSE) && (d -> echo == FALSE) && (d -> infile[0] == 0) && (d -> outfile[0] == 0) &&
-            (d -> hup_after < 0) && (d -> tcp_port == 0))
+            (d -> hup_after < 0) && (d -> tcp_port == 0) && (d -> use_host == FALSE))
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: serial needs echo[,hup=N], stdio or tcp=PORT\n", ch);
+            dev_report ("[ERROR:DEVHOST] channel %d: serial needs echo[,hup=N], stdio or tcp=PORT\n", ch);
             goto bad;
         }
-        if ((d -> tcp_port != 0) && ((d -> use_stdio == TRUE) || (d -> echo == TRUE) || (d -> infile[0] != 0) || (d -> hup_after >= 0) || (d -> hangup_opt == TRUE)))
+        if ((d -> tcp_port != 0) && ((d -> use_stdio == TRUE) || (d -> use_host == TRUE) || (d -> echo == TRUE) || (d -> infile[0] != 0) || (d -> hup_after >= 0) || (d -> hangup_opt == TRUE)))
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: serial:tcp=PORT takes no other option but out=FILE\n", ch);
+            dev_report ("[ERROR:DEVHOST] channel %d: serial:tcp=PORT takes no other option but out=FILE\n", ch);
             goto bad;
         }
         d -> kind  = 2;
     }
     else
     {
-        fprintf (stderr, "[ERROR:DEVHOST] channel %d: unknown device: %s\n", ch, eq);
+        dev_report ("[ERROR:DEVHOST] channel %d: unknown device: %s\n", ch, eq);
         goto bad;
     }
     if (exit_hooked == FALSE)
@@ -1033,13 +1047,13 @@ int  devhost_add (const char *arg)
 
     if ((p == NULL) || (p[0] < '0') || (p[0] > '3') || (p[1] != '='))
     {
-        fprintf (stderr, "[ERROR:DEVHOST] --v32dev-host wants N=SPEC with N from 0 to 3 (got '%s')\n", (arg == NULL) ? "" : arg);
+        dev_report ("[ERROR:DEVHOST] --v32dev-host wants N=SPEC with N from 0 to 3 (got '%s')\n", (arg == NULL) ? "" : arg);
         return (-1);
     }
     ch   = p[0] - '0';
     if (dh[ch].kind != 0)
     {
-        fprintf (stderr, "[ERROR:DEVHOST] channel %d is given twice\n", ch);
+        dev_report ("[ERROR:DEVHOST] channel %d is given twice\n", ch);
         return (-1);
     }
     if (parse_spec (ch, p + 2) != 0)
@@ -1078,9 +1092,14 @@ void  devhost_env (void)
         }
         if (parse_spec (ch, v) != 0)
         {
-            fprintf (stderr, "[WARNING:DEVHOST] %s is not used\n", name);
+            dev_report ("[WARNING:DEVHOST] %s is not used\n", name);
         }
     }
+}
+
+void  devhost_server_set (uint8_t on)
+{
+    server_on  = on;
 }
 
 uint8_t  devhost_server (void)
@@ -1212,7 +1231,7 @@ int  devhost_types (uint32_t *types)
 //
 static void  dev_open (dh_t *d, int ch)
 {
-    struct stat  st;
+    int64_t      size   = 0;
     uint32_t     desc[4];
     uint32_t     flags  = 0;
 
@@ -1224,29 +1243,22 @@ static void  dev_open (dh_t *d, int ch)
 
     if (d -> kind == 1)
     {
-        if ((d -> create >= 0) && (0 != stat (d -> path, &st)))
+        if ((d -> create >= 0) && (hostio_exists (d -> path) == 0) && (hostio_create (d -> path, d -> create * d -> sector_bytes) != 0))
         {
-            (void) v32_mkparents (d -> path);
-            int  f  = open (d -> path, O_WRONLY | O_CREAT, 0666);
-
-            if ((f < 0) || (0 != ftruncate (f, (off_t) (d -> create * d -> sector_bytes))))
-            {
-                fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot create '%s'\n", ch, d -> path);
-                failed  = TRUE;
-                if (f >= 0)  close (f);
-                return;
-            }
-            close (f);
+            dev_report ("[ERROR:DEVHOST] channel %d: cannot create '%s'\n", ch, d -> path);
+            failed  = TRUE;
+            return;
         }
-        d -> fd  = open (d -> path, (d -> readonly == TRUE) ? O_RDONLY : O_RDWR);
-        if ((d -> fd < 0) || (0 != fstat (d -> fd, &st)))
+        d -> fd  = hostio_open (d -> path, d -> readonly == TRUE);
+        size     = (d -> fd < 0) ? -1 : hostio_size (d -> fd);
+        if (size < 0)
         {
-            fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot open '%s'%s\n", ch, d -> path,
+            dev_report ("[ERROR:DEVHOST] channel %d: cannot open '%s'%s\n", ch, d -> path,
                      (strchr (d -> path, ',') != NULL) ? " (the options of a storage SPEC are read from the right: what is not bytes, ro, sector=N or create=N belongs to the file name)" : "");
             failed  = TRUE;
             return;
         }
-        d -> sectors  = (uint64_t) st.st_size / d -> sector_bytes;
+        d -> sectors  = (uint64_t) size / d -> sector_bytes;
         flags         = ((d -> readonly == TRUE) ? FL_RO : 0) | ((d -> bytes_mode == TRUE) ? FL_BYTES : 0);
         desc[0]  = d -> sector_words;
         desc[1]  = (d -> sectors > 0xFFFFFFFFull) ? 0xFFFFFFFFu : (uint32_t) d -> sectors;
@@ -1266,7 +1278,7 @@ static void  dev_open (dh_t *d, int ch)
             d -> sink  = v32_fopen_out (d -> outfile, "wb");
             if (d -> sink == NULL)
             {
-                fprintf (stderr, "[ERROR:DEVHOST] channel %d: cannot write '%s'\n", ch, d -> outfile);
+                dev_report ("[ERROR:DEVHOST] channel %d: cannot write '%s'\n", ch, d -> outfile);
                 failed  = TRUE;
                 return;
             }
@@ -1313,7 +1325,7 @@ static void  ch_close (int ch)
     d -> running  = 0;
     if ((d -> kind != 0) && (d -> fd >= 0))             // an unused channel has no descriptor (fd 0 would be standard input)
     {
-        close (d -> fd);
+        hostio_close (d -> fd);
         d -> fd  = -1;
     }
     if ((d -> sink != NULL) && (d -> sink != stdout))
@@ -1444,12 +1456,12 @@ int  devhost_attach (int ch, const char *spec)
 
     if ((ch < 0) || (ch >= DEV_CHANNELS))
     {
-        fprintf (stderr, "[ERROR] dev: no channel %d (valid: 0-%d)\n", ch, DEV_CHANNELS - 1);
+        dev_report ("[ERROR] dev: no channel %d (valid: 0-%d)\n", ch, DEV_CHANNELS - 1);
         return (-1);
     }
     if (dh[ch].kind != 0)
     {
-        fprintf (stderr, "[ERROR] dev: channel %d is served already (dev detach %d, or dev swap %d SPEC)\n", ch, ch, ch);
+        dev_report ("[ERROR] dev: channel %d is served already (dev detach %d, or dev swap %d SPEC)\n", ch, ch, ch);
         return (-1);
     }
     snprintf (arg, sizeof (arg), "%d=%s", ch, spec);
@@ -1483,7 +1495,7 @@ int  devhost_detach (int ch)
 {
     if ((ch < 0) || (ch >= DEV_CHANNELS) || (dh[ch].kind == 0))
     {
-        fprintf (stderr, "[ERROR] dev: channel %d has no native device\n", ch);
+        dev_report ("[ERROR] dev: channel %d has no native device\n", ch);
         return (-1);
     }
     ch_forget (ch);
@@ -1659,7 +1671,7 @@ int  devhost_load (FILE *f, const uint32_t *region)
     }
     if (mismatch != 0)
     {
-        fprintf (stderr, "[WARNING:DEVHOST] the state was saved with other native devices than these ('dev' shows them): "
+        dev_report ("[WARNING:DEVHOST] the state was saved with other native devices than these ('dev' shows them): "
                          "the mailbox keeps the present host side\n");
         rc  = 1;
         goto out;
@@ -1675,7 +1687,7 @@ int  devhost_load (FILE *f, const uint32_t *region)
         if ((d -> kind == 0) || (d -> running == 0))  continue;
         if ((d -> kind == 1) && (sectors[ch] != d -> sectors))
         {
-            fprintf (stderr, "[WARNING:DEVHOST] channel %d: '%s' has %llu sectors, the state was saved with %llu: the image is not the same\n",
+            dev_report ("[WARNING:DEVHOST] channel %d: '%s' has %llu sectors, the state was saved with %llu: the image is not the same\n",
                      ch, d -> path, (unsigned long long) d -> sectors, (unsigned long long) sectors[ch]);
         }
         free (d -> pend);   d -> pend  = s -> pend;   d -> npend = s -> npend;   d -> cpend = s -> npend;   s -> pend = NULL;

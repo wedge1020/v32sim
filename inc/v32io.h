@@ -59,9 +59,10 @@
 #define  V32KBD_ATTENTION        0x1D     // Ctrl-]: back to the debugger prompt
 #define  V32KBD_SPEED            0x1C     // Ctrl-\: --tty only: real time <-> as fast as possible (frame_us 0)
 
-// v32io.c
+// devices/kbd.c, but for the terminal and --tty, which are in src/v32io.c
 int       v32io_kbd_attach    (int);                      // device on a gamepad port
 void      v32io_kbd_detach    (void);
+void      v32io_kbd_detach_quietly (void);                // ...without touching the gamepad: the console was made anew
 int       v32io_kbd_port      (void);                     // -1 = none
 int       v32io_kbd_source    (const char *);             // host input; NULL/"off" = none
 void      v32io_kbd_clear     (void);                     // forget queued events and text
@@ -79,13 +80,36 @@ void      v32io_tty           (int);                      // --tty full-screen m
 int       v32io_tty_on        (void);
 void      v32io_tty_frame     (void);
 
-// v32mouse.c: the v32mouse mouse on another gamepad port (counters, buttons, an action queue)
+void      v32io_kbd_event     (int, int);                 // a key code, pressed or released
+void      v32io_kbd_char      (int);                      // a character of the BIOS font typed
+int       v32io_bios_code     (uint32_t);                 // Unicode -> BIOS font, 0 = the font does not have it
+size_t    v32io_kbd_waiting   (void);                     // bytes of text not typed yet
+extern void  (*v32io_host_poll)  (void);                  // NULL, or: more text from the host, before a frame's event...
+extern void  (*v32io_host_frame) (void);                  // ...after it was taken...
+extern void  (*v32io_host_show)  (void);                  // ...and a line for the 'kbd' command
+
+// devices/livekeys.c: a real keyboard, for a program with a window. Modifiers are SDL's SDL_Keymod bits
+#define  V32MOD_SHIFT            0x0003
+#define  V32MOD_CTRL             0x00C0
+#define  V32MOD_LALT             0x0100
+#define  V32MOD_RALT             0x0200
+#define  V32MOD_GUI              0x0C00
+#define  V32MOD_CAPS             0x2000
+void      v32io_live_key      (int, int, int, int);       // USB usage (= SDL scancode), down, repeat, modifiers held
+void      v32io_live_text     (const char *);             // the UTF-8 text the system says it typed
+int       v32io_live_code     (int);                      // key code of a usage, 0 = none
+void      v32io_live_reset    (void);                     // no key is held
+
+// devices/mouse.c: the v32mouse mouse on another gamepad port (counters, buttons, an action queue)
 int       v32mouse_attach     (int);                      // device on a gamepad port
 void      v32mouse_detach     (void);
+void      v32mouse_detach_quietly (void);
 int       v32mouse_port       (void);                     // -1 = none
 int       v32mouse_move       (int, int);                 // steps in x, y (5 per axis per frame)
 int       v32mouse_button     (const char *, const char *); // left|right|middle, down|up|click
 int       v32mouse_wait       (int);                      // let frames pass
+void      v32mouse_live       (int, int);                 // a real mouse moved this many steps; what a frame cannot show waits, up to 10
+void      v32mouse_live_button (int, int);                // 1 middle, 2 left, 4 right; down
 void      v32mouse_clear      (void);                     // forget queued actions, resync
 void      v32mouse_frame      (void);                     // once per frame, before it runs
 void      v32mouse_show       (void);                     // 'mouse' command

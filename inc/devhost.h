@@ -18,6 +18,8 @@
 //                  in=FILE (fed to the program at start and at every reopen of the channel),
 //                  out=FILE (low 8 bits of what the program writes), hangup (hang up once
 //                  all the input has been delivered)
+//          serial:host: the program the devices are part of has the other end (devhost_host_put, devhost_host_get): the
+//                  terminal of v32emu's web page
 //
 // The same specs come from the environment, as for the DesktopEmulator's built-in v32dev server of the v32io project:
 // V32DEV_SERVER (anything but 0: the "server" mode, in which the card's mailbox lives in memory only and nothing of it is
@@ -50,6 +52,10 @@ int       devhost_attach      (int, const char *);         // 'dev attach N SPEC
 int       devhost_detach      (int);                       // 'dev detach N'
 int       devhost_swap        (int, const char *);         // 'dev swap N SPEC'
 void      devhost_info        (void);                      // 'dev info': one line per channel, as v32dev.py info
+const char *devhost_error     (void);                      // the last error, also printed to stderr
+void      devhost_server_set  (uint8_t);                   // as V32DEV_SERVER does
+int       devhost_host_put    (int, const uint8_t *, int); // serial:host, a program's own end of channel N: bytes for the cartridge; how many it took
+int       devhost_host_get    (int, uint8_t *, int);       //   and from it
 int       devhost_save        (FILE *);                    // the host's state, at the end of a state file
 int       devhost_load        (FILE *, const uint32_t *);  // 0 applied, 1 none / other devices, -1 damaged
 extern uint8_t   devhost_force;                                   // --v32dev-host-force: format a card with other data in its mailbox region

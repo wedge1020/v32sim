@@ -79,6 +79,7 @@
 // memc.c
 //
 void      memc_attach        (const char *);   // the card was loaded from this file
+uint8_t   memc_serve         (void);           // start the built-in v32dev server on the card that is in
 void      memc_detach        (void);           // flush and forget the card
 void      memc_touch         (uint32_t);       // program wrote card word N
 void      memc_bell          (uint32_t);       // ...a store by the program: --v32dev-doorbell rings on a c2h_head change

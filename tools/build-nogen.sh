@@ -18,5 +18,5 @@ fi
 # core/ but for what only other programs use (as the Makefile)
 CORE=$(ls "$SRC"/core/*.c | grep -v -e /hooks_none.c -e /cpu.c -e /v32core.c)
 LH=; [ "$(uname -s)" = Darwin ] || LH=-lhistory
-( cd "$W" && cc -O2 -ffp-contract=off -w --std=gnu18 -funsigned-char -I"$SRC/inc" -I"$SRC/core" -Igen -o "$OUT/v32sim" "$SRC"/src/*.c $CORE gen/*.c -lreadline -lm $LH ) || { echo "v32sim build failed" >&2; exit 1; }
+( cd "$W" && cc -O2 -ffp-contract=off -w --std=gnu18 -funsigned-char -I"$SRC/inc" -I"$SRC/core" -Igen -o "$OUT/v32sim" "$SRC"/src/*.c "$SRC"/devices/*.c $CORE gen/*.c -lreadline -lm $LH ) || { echo "v32sim build failed" >&2; exit 1; }
 rm -rf "$W"; echo "built $OUT/v32sim"

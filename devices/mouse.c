@@ -2,7 +2,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
-// v32mouse.c: the v32mouse mouse on a gamepad port (see v32io.h)
+// mouse.c: the v32mouse mouse on a gamepad port (see v32io.h)
 //
 // The device keeps two counters of 12 positions, one per axis, and shows them on the
 // 11 controls of its gamepad (lib/v32io/README.md of the v32io project):
@@ -20,6 +20,9 @@
 // a frame of waiting. A longer move takes several frames. This is the order and timing
 // of tools/v32io-encode.py of the v32io project, and tests/vectors/ checks both.
 //
+// A real mouse (v32mouse_live) does not queue: its steps add up while they wait, no more than 10 of them, and each button
+// shows at most one change per frame, as in the DesktopEmulator's v32io patch.
+//
 ////////////////////////////////////////////////////////////////////////////////////////
 
 #define  MQ_MAX      4096
@@ -29,6 +32,8 @@
 #define  M_WAIT      3
 #define  M_STEPS     5                     // most steps per axis in one frame
 #define  M_POSITIONS 12
+#define  L_STEPS     10                    // a real mouse: most steps that wait
+#define  L_CHANGES   16                    // ...and changes per button
 
 #define  B_MIDDLE    1
 #define  B_LEFT      2
@@ -54,6 +59,10 @@ static struct
     uint32_t  stepsx;                      // steps delivered, with sign
     uint32_t  stepsy;
     uint32_t  dropped;                     // actions lost because the queue was full
+    int       livex;                       // steps of a real mouse not shown yet
+    int       livey;
+    uint8_t   changes[3][L_CHANGES];       // ...and the changes of each of its buttons
+    int       nchanges[3];
 } mouse = { .port = -1, .cx = 1, .cy = 1 };
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -221,6 +230,36 @@ void  v32mouse_clear (void)
     }
 }
 
+void  v32mouse_live (int dx, int dy)
+{
+    if (mouse.port < 0)
+    {
+        return;
+    }
+    mouse.livex  = mouse.livex + dx;
+    mouse.livey  = mouse.livey + dy;
+    if (mouse.livex >  L_STEPS)  mouse.livex  =  L_STEPS;
+    if (mouse.livex < -L_STEPS)  mouse.livex  = -L_STEPS;
+    if (mouse.livey >  L_STEPS)  mouse.livey  =  L_STEPS;
+    if (mouse.livey < -L_STEPS)  mouse.livey  = -L_STEPS;
+}
+
+void  v32mouse_live_button (int bit, int down)
+{
+    int  b  = bit >> 1;                                 // 1 2 4 -> 0 1 2
+
+    if ((mouse.port < 0) || (b < 0) || (b > 2))
+    {
+        return;
+    }
+    if (mouse.nchanges[b] == L_CHANGES)                 // nobody reads them: only the last state matters
+    {
+        mouse.nchanges[b]  = 0;
+    }
+    mouse.changes[b][mouse.nchanges[b]]  = (uint8_t) (down != 0);
+    mouse.nchanges[b]                    = mouse.nchanges[b] + 1;
+}
+
 static int  clamp (int v)
 {
     return (v > M_STEPS) ? M_STEPS : ((v < -M_STEPS) ? -M_STEPS : v);
@@ -229,6 +268,29 @@ static int  clamp (int v)
 static int  wrap (int pos)
 {
     return (((pos % M_POSITIONS) + M_POSITIONS) % M_POSITIONS);
+}
+
+static void  live_frame (void)
+{
+    int  sx  = clamp (mouse.livex);
+    int  sy  = clamp (mouse.livey);
+    int  b   = 0;
+
+    mouse.livex   = mouse.livex - sx;
+    mouse.livey   = mouse.livey - sy;
+    mouse.cx      = wrap (mouse.cx + sx);
+    mouse.cy      = wrap (mouse.cy + sy);
+    mouse.stepsx  = mouse.stepsx + (uint32_t) sx;
+    mouse.stepsy  = mouse.stepsy + (uint32_t) sy;
+    for (b = 0; b < 3; b = b + 1)
+    {
+        if (mouse.nchanges[b] > 0)
+        {
+            mouse.buttons      = (uint8_t) ((mouse.buttons & ~(1 << b)) | (mouse.changes[b][0] << b));
+            mouse.nchanges[b]  = mouse.nchanges[b] - 1;
+            memmove (mouse.changes[b], mouse.changes[b] + 1, (size_t) mouse.nchanges[b]);
+        }
+    }
 }
 
 //
@@ -284,6 +346,10 @@ void  v32mouse_frame (void)
             mouse.qcount  = mouse.qcount - 1;
         }
     }
+    else
+    {
+        live_frame ();
+    }
     present ();
 }
 
@@ -314,8 +380,17 @@ int  v32mouse_attach (int port)
     mouse.buttons  = 0;
     mouse.qhead    = 0;
     mouse.qcount   = 0;
+    mouse.livex    = 0;
+    mouse.livey    = 0;
+    memset (mouse.nchanges, 0, sizeof (mouse.nchanges));
     present ();
     return (0);
+}
+
+// the console was made anew: its gamepads know nothing of the device
+void  v32mouse_detach_quietly (void)
+{
+    mouse.port  = -1;
 }
 
 void  v32mouse_detach (void)

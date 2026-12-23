@@ -45,7 +45,7 @@ Status as of version `20261223-dev`.
     every suite from one toolchain dir (7 suites then, 8 now; one summary line); `tests/run_gaps.sh` is executable again; PROPOSALS-STATUS rows that contradicted
     each other (4.2-4.6, P-I2) fixed. Lua tables print their contents (20261108). Not read, by decision: `;@lang` (the file extension decides) and `;@fn lines=A..B`.
 
-  * **20261106 (central maintenance), VS-19**: native v32dev host (`--v32dev-host=N=SPEC`, `src/devhost.c`): storage and serial, a port of `v32dev.py`
+  * **20261106 (central maintenance), VS-19**: native v32dev host (`--v32dev-host=N=SPEC`, `devices/devhost.c`): storage and serial, a port of `v32dev.py`
     (Channel / StorageDevice / SerialDevice) working on card memory; opt-in, T = 0 doorbell answers, repeatable. `tests/native_host_test.py` (125 checks since 20261108, in
     `tests/run_tests.sh`): the v32io real cartridges give the same report and image as against `v32dev.py serve`. pipe/socket classes: v32dev.py has none either (only their type names, which `dev format N=TYPE` now takes); `serial:tcp=PORT` and `V32DEV_SERVER` / `V32DEV_CH0..3` (20261123) are what the DesktopEmulator's server has.
 
@@ -93,7 +93,7 @@ Status as of version `20261223-dev`.
     segments, per-function cycles, RAM dump; output byte-identical to the old programs on the stock-chain example: report, CSV and RAM dump);
     `v32prof.cpp`/`v32peek.cpp` deleted, `build.sh` writes the two wrappers. Part 2: `v32shot` too (`--compat=shot`, software rasterizer ported as is; PPMs identical to the old program's on hello_text frames 3 10 40 300). `make clean` removes any `../v32sim-project-YYYYMMDD.zip`.
 
-  * **20261106 (central maintenance), VS-11 v32mouse**: `src/v32mouse.c`, `--v32mouse[=PORT]`, the `mouse` command (`attach detach move
+  * **20261106 (central maintenance), VS-11 v32mouse**: `devices/mouse.c`, `--v32mouse[=PORT]`, the `mouse` command (`attach detach move
     click|down|up wait clear`, status); counters and Gray/trit encoding as the v32io protocol, <=5 steps per axis per frame, a 4096-action
     queue delivered one per frame; savestate restore resyncs. Tests: `tests/vectors/mouse_{move,buttons}.vec` through
     `tests/run_mouse_vectors.py` + `tests/examples/pad_bits.c`, `--v32mouse`, same-port refusal (harness section "v32mouse"). `make archive` now writes `../v32sim-project-YYYYMMDD.zip`.

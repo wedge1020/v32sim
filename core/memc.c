@@ -291,6 +291,20 @@ static void  server_attach (void)
     DPRINTF(verbose, "[MEMC] v32dev server active (the mailbox is not written to the card file)\n");
 }
 
+//
+// memc_serve(): devhost_server() was turned on after the card was loaded. TRUE if the card is a mailbox served from here now
+//
+uint8_t  memc_serve (void)
+{
+    if ((mc.attached == TRUE) && (mc.server == FALSE))
+    {
+        memc_flush ();
+        mc.mailbox  = FALSE;
+        server_attach ();
+    }
+    return (mc.server);
+}
+
 void  memc_attach (const char *path)
 {
     const char *env  = getenv ("V32DEV_DISABLE");
