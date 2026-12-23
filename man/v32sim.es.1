@@ -1,4 +1,4 @@
-.TH V32SIM 1 "diciembre de 2026" "v32sim 20261222-dev" "Comandos de usuario"
+.TH V32SIM 1 "diciembre de 2026" "v32sim 20261223-dev" "Comandos de usuario"
 .SH NOMBRE
 v32sim \- simulador sin interfaz y depurador paso a paso para la consola de fantas\('ia Vircon32
 .SH SINOPSIS
@@ -254,6 +254,19 @@ Inicializa con
 .I N
 el generador
 .BR RNG_CurrentValue .
+.TP
+.B \-\-fixed\-rng\fR[\fB=\fIN\fR]
+Como
+.BI \-\-seed= N
+(por defecto 1), y toda semilla que el programa escriba en
+.B RNG_CurrentValue
+pasa a ser
+.IR N :
+los mismos n\('umeros aleatorios sea cual sea la semilla que elija.
+.TP
+.B \-\-host\-math
+Instrucciones de coma flotante y dibujo rotado como los hacen la biblioteca de C y la CPU de este equipo. Sin ella
+dan los mismos bits en todos los equipos. Sirve para comparar con un ConsoleLogic compilado en la misma m\('aquina.
 .TP
 .B \-\-fixed\-cycles
 Las lecturas de

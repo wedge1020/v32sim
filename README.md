@@ -112,15 +112,18 @@ software — and to automate cart testing.
 ├── README.md             this file (README.es.md, README.fr.md: Spanish and French translations)
 ├── LICENSE
 ├── TODO.md
-├── src/                  all C sources
+├── core/                 the console itself (v32core): the simulator, v32emu and V32toC share it
+│   ├── gpu.c spu.c ioports.c memory.c memc.c gamepad.c load.c update_sys.c   the hardware, ROM loading, the end of a frame
+│   ├── hooks.h hooks_none.c   what the hardware calls that is not hardware, and empty versions for programs without it
+│   ├── cpumath.c math/   float instructions with the same result on every host
+│   └── v32core.h v32core.c cpu.c   the interface for other programs, with their CPU (`make core`: obj/lib/libv32core.a)
+├── src/                  the simulator: debugger, tools, command line, its CPU (decode.c)
 │   ├── lexer.l           flex scanner for prompt / command-file lines
 │   ├── parser.y          bison grammar; fills in a parsed command (cmd_t)
 │   ├── command.c         command table, abbreviations, and all executors
 │   ├── asm_lexer.l       flex scanner of the live assembler (prefix `asm`)
 │   ├── asm_parser.y      bison grammar of the live assembler (prefix `asm`)
 │   ├── assembly.c        mnemonic table, symbols, instruction encoding
-│   ├── gpu.c             software GPU, framebuffer, PNG screenshot
-│   ├── spu.c             SPU channel / sound model, VSND loading
 │   ├── savestate.c       save / restore of the machine state
 │   ├── source.c          assembly / C / Lua source-line overlay
 │   ├── srcdebug.c        source-level debugging: line table, line steps/finish/until,
@@ -260,6 +263,10 @@ Mandatory arguments to long options are mandatory for short options too.
      --fixed-clock[=Y,D,S] TIM_CurrentDate/Time start at year Y, day D (0 = Jan 1st), S seconds
                            (default 2026,0,0) instead of the host clock (reproducible runs)
      --seed=N              seed the RNG_CurrentValue generator with N at startup
+     --fixed-rng[=N]       as --seed=N (default 1), and seeds the program writes to RNG_CurrentValue become N too: the
+                           same random numbers however it seeds the generator
+     --host-math           float instructions and rotated drawing as this computer's C library and CPU do them, not the
+                           same on every host (for comparing with a ConsoleLogic built here)
      --tty                 full-screen interactive mode: the text console on this terminal, keys
                            to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
                            Ctrl-\ = real time <-> as fast as possible (--fast)

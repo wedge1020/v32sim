@@ -1,4 +1,4 @@
-.TH V32SIM 1 "d\[u00E9]cembre 2026" "v32sim 20261222-dev" "Commandes utilisateur"
+.TH V32SIM 1 "d\[u00E9]cembre 2026" "v32sim 20261223-dev" "Commandes utilisateur"
 .SH NOM
 v32sim \- simulateur sans interface et d\('ebogueur pas \(`a pas pour la console de fantaisie Vircon32
 .SH SYNOPSIS
@@ -252,6 +252,20 @@ Initialise le g\('en\('erateur
 .B RNG_CurrentValue
 avec
 .IR N .
+.TP
+.B \-\-fixed\-rng\fR[\fB=\fIN\fR]
+Comme
+.BI \-\-seed= N
+(1 par d\('efaut), et toute graine que le programme \('ecrit dans
+.B RNG_CurrentValue
+devient
+.IR N \ :
+les m\(^emes nombres al\('eatoires quelle que soit la graine choisie.
+.TP
+.B \-\-host\-math
+Instructions flottantes et dessin avec rotation tels que les font la biblioth\(`eque C et le processeur de cette machine.
+Sans elle, ils donnent les m\(^emes bits sur toutes les machines. Pour comparer avec un ConsoleLogic compil\('e sur
+la m\(^eme machine.
 .TP
 .B \-\-fixed\-cycles
 Les lectures de

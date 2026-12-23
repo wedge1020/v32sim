@@ -17,12 +17,6 @@
 // global variables - important file and memory/register resources
 //
 FILE     *display;
-FILE     *devnull;
-FILE     *debug;
-FILE     *verbose;
-int8_t   *biosfile;
-int8_t   *cartfile;
-int8_t   *memcfile;
 int8_t   *commandfile;
 uint8_t   command_started          = FALSE;
 int8_t   *biosasmdebug;
@@ -31,19 +25,12 @@ int8_t   *bioscdebug;
 uint8_t   sourceflag;          // show source line overlay
 int8_t   *debugdir;          // extra place to look for debug files
 int8_t   *cartcdebug;
-data_t   *reg;
 int8_t   *token_label;
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // Variables related to IOPorts and memory
 //
-data_t   **ioports;
-vtex_t    *bios_vtex;  // for managing textures and regions within textures
-vtex_t    *cart_vtex;  // for managing textures and regions within textures
-gamepad_t *gamepad;
-mem_t     *memory;
-int8_t     sys_error;
 uint8_t    sys_reg_show;
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -59,14 +46,12 @@ uint8_t   cartcdebugflag;
 uint8_t   profileflag;
 uint8_t   runflag;
 uint8_t   colorflag;
-uint8_t   branchflag;
 uint8_t   ignoreflag;
 uint8_t   retflag;
 uint8_t   nextflag;
 uint64_t  insn_count;          // instructions executed (the source-level steps tell progress by it)
 uint8_t   derefaddr;
 uint8_t   errorcheck;
-uint8_t   haltflag;
 uint8_t   exitstatus;      // process exit status: 0 HLT, 2 frame limit, 3 system error (-x)
 uint8_t   consoleflag;     // --console: print the text screen when the run ends
 int8_t   *break_specs[MAX_BREAK_SPECS];  // -b arguments, resolved once the labels are loaded
@@ -83,13 +68,10 @@ int8_t   *symbolfile;      // --symbol-file=FILE: data symbols (v32cc NAME.asm.s
 int8_t   *kbdinput;        // --kbd-input: host source of v32kbd keys
 int32_t   mouseport;       // --v32mouse: gamepad port of the mouse, -1 = none
 int32_t   kbdport;         // --v32kbd: gamepad port of the keyboard, -1 = none
-uint8_t   waitflag;
-uint8_t   wordsize;
 uint32_t  next_bt_lvl;
 uint32_t  profcount;
 uint32_t  profcountsub;
 uint32_t  profcountopcode[64];
-uint32_t  rom_offset;
 uint32_t  cpu_instruction;      // the console's Instruction register: what the last fetch left there
 uint32_t  cpu_immediate;        // and ImmediateValue, which an instruction without an immediate keeps
 uint8_t   fetch_fault;          // the next instruction cannot be fetched: 1 its word, 2 its immediate word
@@ -190,13 +172,13 @@ static void  fetch_instruction (void)
         if (__builtin_expect (((ip & V32_PAGE_MASK) != (V32_PAGE_MEMC << 28)) &&
                               (m -> data != NULL) && (offset + 1 < m -> size), 1))
         {
-            const data_t  *d  = m -> data + offset;
+            const word_t  *d  = m -> data + offset;
 
-            REG(IR)  = d -> value.i32;
+            REG(IR)  = d -> i32;
             if ((REG(IR) & IMMVAL_MASK) == IMMVAL_MASK)
             {
                 decodeflags  = FLAG_IMMEDIATE;
-                REG(IV)      = (d + 1) -> value.i32;
+                REG(IV)      = (d + 1) -> i32;
             }
             else
             {
@@ -389,7 +371,6 @@ int32_t   main (int32_t  argc, char **argv)
     nextflag                        = FALSE;
     seek_word                       = 0xFFFFFFFF;
     watch_word                      = 0xFFFFFFFF;
-    wordsize                        = 4;
     derefaddr                       = FALSE;
     haltflag                        = FALSE;
     exitstatus                      = 0;

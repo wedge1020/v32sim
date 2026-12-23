@@ -1,6 +1,6 @@
 # TODO
 
-Status as of version `20261222-dev`.
+Status as of version `20261223-dev`.
 
 ## DONE (removed from this list)
 
@@ -84,7 +84,7 @@ Status as of version `20261222-dev`.
     SMB1 (1,110 draws, 790 region switches, 20 % GPU, 55 % CPU per frame). The rest of VS-13 is listed in the entry above.
 
   * **20261106 (central maintenance), screenshot highlight**: `highlight TEX:REGION [COLOR]` (`bios:N`, `clear`, `on|off`, list) outlines the
-    quads drawn from a region in `screenshot` PNGs only (`src/gpu.c`: outline list, painted onto a copy). Test: harness "screenshot highlight".
+    quads drawn from a region in `screenshot` PNGs only (`core/gpu.c`: outline list, painted onto a copy). Test: harness "screenshot highlight".
     Also spelled `boundbox` (the name in the old `screenshot` help). `screengrid` (grid over screenshots: on/off, spacing, color, alpha; 40x40
     default) and `noextra` / `screenshot --plain` (no grid, no outlines). Then (same day): `--highlight=T:R[:COLOR]`, `--screengrid[=SPEC]`, `--noextra`, `--screenshot-at=FRAMES` (+ `--screenshot-file=PATTERN`; cart frames as for `--input`;
     `src/shots.c`), and coordinate labels on the grid (3x5 digits at 2x, `screengrid labels on|off`; default grid green at 55 %). Tests: harness "screenshot highlight".

@@ -1,4 +1,5 @@
 #include "defines.h"
+#include "cpumath.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -1369,7 +1370,7 @@ void  decode_process (uint32_t  instruction,
             break;
 
         case CFI:
-            DSTREG          = (int32_t) FDSTREG;
+            DSTREG          = v32_cfi (FDSTREG);
             break;
 
         case CIB:
@@ -1492,22 +1493,22 @@ void  decode_process (uint32_t  instruction,
             break;
 
         case FADD:
-            FDSTREG        += (immflag == TRUE)  ? fimmediate : FSRCREG;
+            FDSTREG         = v32_fadd (FDSTREG, (immflag == TRUE) ? fimmediate : FSRCREG);
             break;
 
         case FSUB:
-            FDSTREG        -= (immflag == TRUE)  ? fimmediate : FSRCREG;
+            FDSTREG         = v32_fsub (FDSTREG, (immflag == TRUE) ? fimmediate : FSRCREG);
             break;
 
         case FMUL:
-            FDSTREG        *= (immflag == TRUE)  ? fimmediate : FSRCREG;
+            FDSTREG         = v32_fmul (FDSTREG, (immflag == TRUE) ? fimmediate : FSRCREG);
             break;
 
         case FDIV:
             fvalue          = (immflag == TRUE)  ? fimmediate : FSRCREG;
             if (fvalue     != 0)
             {
-                FDSTREG     = FDSTREG / fvalue;
+                FDSTREG     = v32_fdiv (FDSTREG, fvalue);
             }
             else
             {
@@ -1519,7 +1520,7 @@ void  decode_process (uint32_t  instruction,
             fvalue          = (immflag == TRUE)  ? fimmediate : FSRCREG;
             if (fvalue     != 0)
             {
-                FDSTREG     = fmodf (FDSTREG, fvalue);
+                FDSTREG     = v32_fmod (FDSTREG, fvalue);
             }
             else
             {
@@ -1546,19 +1547,19 @@ void  decode_process (uint32_t  instruction,
             break;
 
         case FLR:
-            FDSTREG         = floorf (FDSTREG);
+            FDSTREG         = v32_floor (FDSTREG);
             break;
 
         case CEIL:
-            FDSTREG         = ceilf (FDSTREG);
+            FDSTREG         = v32_ceil (FDSTREG);
             break;
 
         case ROUND:
-            FDSTREG         = roundf (FDSTREG);
+            FDSTREG         = v32_round (FDSTREG);
             break;
 
         case SIN:
-            FDSTREG         = sinf (FDSTREG);
+            FDSTREG         = v32_sin (FDSTREG);
             break;
 
         // these four raise a hardware error on the console (the destination is left alone)
@@ -1568,7 +1569,7 @@ void  decode_process (uint32_t  instruction,
                 sys_error   = ERROR_ARC_COSINE;
                 break;
             }
-            FDSTREG         = acosf (FDSTREG);
+            FDSTREG         = v32_acos (FDSTREG);
             break;
 
         case ATAN2:
@@ -1577,7 +1578,7 @@ void  decode_process (uint32_t  instruction,
                 sys_error   = ERROR_ARC_TANGENT_2;
                 break;
             }
-            FDSTREG         = atan2f (FDSTREG, FSRCREG);
+            FDSTREG         = v32_atan2 (FDSTREG, FSRCREG);
             break;
 
         case LOG:
@@ -1586,7 +1587,7 @@ void  decode_process (uint32_t  instruction,
                 sys_error   = ERROR_LOGARITHM;
                 break;
             }
-            FDSTREG         = logf (FDSTREG);
+            FDSTREG         = v32_log (FDSTREG);
             break;
 
         case POW:
@@ -1595,7 +1596,7 @@ void  decode_process (uint32_t  instruction,
                 sys_error   = ERROR_POWER;
                 break;
             }
-            FDSTREG         = powf (FDSTREG, FSRCREG);
+            FDSTREG         = v32_pow (FDSTREG, FSRCREG);
             break;
 
         default:

@@ -1,4 +1,4 @@
-.TH V32SIM 1 "December 2026" "v32sim 20261222-dev" "User Commands"
+.TH V32SIM 1 "December 2026" "v32sim 20261223-dev" "User Commands"
 .SH NAME
 v32sim \- headless simulator and single-step debugger for the Vircon32 fantasy console
 .SH SYNOPSIS
@@ -252,6 +252,19 @@ Seed the
 .B RNG_CurrentValue
 generator with
 .IR N .
+.TP
+.B \-\-fixed\-rng\fR[\fB=\fIN\fR]
+As
+.BI \-\-seed= N
+(default 1), and any seed the program writes to
+.B RNG_CurrentValue
+becomes
+.I N
+too: the same random numbers however it seeds the generator.
+.TP
+.B \-\-host\-math
+Float instructions and rotated drawing as this computer's C library and CPU do them. Without it they
+give the same bits on every host. For comparing with a ConsoleLogic built on the same machine.
 .TP
 .B \-\-fixed\-cycles
 Reads of

@@ -390,7 +390,7 @@ void  v32trace_init (void)
     cart_hash  = 2166136261u;
     for (i = 0; i < cart_words; i = i + 1)
     {
-        cart_hash = (cart_hash ^ (cart -> data + i) -> value.raw) * 16777619u;
+        cart_hash = (cart_hash ^ (cart -> data + i) -> raw) * 16777619u;
     }
     mf = (v32trace_meta_file != NULL) ? fopen ((char *) v32trace_meta_file, "r")
                                       : open_beside ((char *) cartfile, ".v32trace.meta", "v32trace.meta");
@@ -539,7 +539,7 @@ static int  clock_of (int32_t frame, uint32_t *out)
 
     if ((!have_clock) || (frame < 0))  return (0);
     if ((frame < roompads) && (vfr[frame].flags & VF_CLOCKED))  *out = clocks[frame];
-    else  *out = (clock_addr < ram -> size) ? (ram -> data + clock_addr) -> value.raw : 0;
+    else  *out = (clock_addr < ram -> size) ? (ram -> data + clock_addr) -> raw : 0;
     return (1);
 }
 
@@ -572,7 +572,7 @@ static uint32_t  word_at (const uint32_t *regs, const cap_t *c, uint32_t i)
 
     if (c -> reg >= 0)  return (regs[c -> reg] & c -> mask);
     a = c -> addr + ((c -> ireg >= 0) ? (regs[c -> ireg] & c -> mask) : 0) + i;
-    return ((a < ram -> size) ? (ram -> data + a) -> value.raw : 0);
+    return ((a < ram -> size) ? (ram -> data + a) -> raw : 0);
 }
 
 static void  capture_hit (int is_trap, const char *name)
@@ -985,6 +985,48 @@ void  v32trace_write (void)
              restarts, restarts == 1 ? "" : "s", (char *) v32trace_out, (char *) v32trace_out, (char *) v32trace_out);
 }
 
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// v32trace_power_on(): the start of a session for hosts that switch the console on more than
+// once (core/v32core.c): forget the last one, then as v32sim does at its start. Nothing is
+// recorded unless v32trace_out is set
+//
+static void  drop (void *pointer)            // free what a static pointer holds and clear it
+{
+    void  **p  = (void **) pointer;
+
+    free (*p);
+    *p  = NULL;
+}
+
+void  v32trace_power_on (void)
+{
+    int  i;
+
+    for (i = 0; i < nlabs;   i = i + 1)  free (vlab[i].name);
+    for (i = 0; i < nmarks;  i = i + 1)  free (marks[i].snap);
+    for (i = 0; i < nseries; i = i + 1)  free (series[i].val);
+    drop (&vlab);    drop (&counts);  drop (&watch);   drop (&pads);
+    drop (&pads2);   drop (&vfr);     drop (&clocks);
+    memset (caps,   0, sizeof caps);    memset (specs,  0, sizeof specs);   memset (pats,   0, sizeof pats);
+    memset (cont,   0, sizeof cont);    memset (kinds,  0, sizeof kinds);   memset (hits,   0, sizeof hits);
+    memset (events, 0, sizeof events);  memset (marks,  0, sizeof marks);   memset (series, 0, sizeof series);
+    snprintf (arch, sizeof arch, "unknown");
+    resume_label[0]  = skiptrap_label[0] = last_key[0] = started_at[0] = labels_path[0] = last_opened[0] = '\0';
+    ncaps       = nspecs = npats = ncont = nkinds = nlabs = nhits = nevents = nmarks = nseries = nrestart_at = 0;
+    have_resume = have_words = have_hash = have_skiptrap = have_clock = have_prev = pads2_used = 0;
+    resume_off  = meta_words = meta_hash = cart_words = cart_hash = clock_addr = ring_n = boot_frames = prev_ip = expect_ip = 0;
+    dropped     = restarts = continues = 0;
+    trapped     = held = gave_up = repeat_run = 0;
+    npads       = roompads = nvfr = segstart = 0;
+    cartframe   = padframe = -1;
+    skiptrap_off   = 0xFFFFFFFF;
+    report_reason  = "in progress";
+    v32trace_on    = FALSE;
+    v32trace_init ();
+    v32trace_ready ();
+}
+
 // called by v32trace_init's caller after the labels are known
 void  v32trace_ready (void)
 {
@@ -1015,7 +1057,7 @@ void  v32trace_frame_end (void)
     {
         mem_t *ram = memory + V32_PAGE_RAM;
 
-        clocks[cartframe] = (clock_addr < ram -> size) ? (ram -> data + clock_addr) -> value.raw : 0;
+        clocks[cartframe] = (clock_addr < ram -> size) ? (ram -> data + clock_addr) -> raw : 0;
         vfr[cartframe].flags |= VF_CLOCKED;
     }
     vfr[cartframe].quads    = (uint16_t) ((gpustat_quads > 65535) ? 65535 : gpustat_quads);
@@ -1025,7 +1067,7 @@ void  v32trace_frame_end (void)
     {
         mem_t *ram = memory + V32_PAGE_RAM;
 
-        series[i].val[cartframe] = (series[i].addr < ram -> size) ? (int32_t) (ram -> data + series[i].addr) -> value.raw : 0;
+        series[i].val[cartframe] = (series[i].addr < ram -> size) ? (int32_t) (ram -> data + series[i].addr) -> raw : 0;
     }
     if (cartframe + 1 > nvfr)  nvfr = cartframe + 1;
 }
@@ -1302,7 +1344,8 @@ static int  cmp_rank (const void *a, const void *b)
 {
     const rank_t *x = a, *y = b;
 
-    return ((x -> n < y -> n) - (x -> n > y -> n));
+    if (x -> n != y -> n)  return ((x -> n < y -> n) - (x -> n > y -> n));
+    return ((x -> i > y -> i) - (x -> i < y -> i));          // equal ones in a fixed order: qsort() need not keep theirs
 }
 
 static void  profile (FILE *f, const uint64_t *by, int32_t first, int32_t last, int top)

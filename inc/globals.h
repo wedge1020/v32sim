@@ -114,7 +114,7 @@ typedef struct data_type data_t;
 struct memory_type
 {
     uint8_t   type;
-    data_t   *data;
+    word_t   *data;        // size words, then a ROM's texture pixels (extra words)
     uint8_t   flag;
     uint32_t  firstaddr;
     uint32_t  last_addr;
@@ -185,6 +185,7 @@ extern uint8_t    fixed_clock;                 // --fixed-clock: TIM ports start
 extern uint32_t   fixed_year, fixed_day, fixed_secs;
 extern uint8_t    rng_seed_set;                // --seed: RNG_CurrentValue generator seeded at startup
 extern uint32_t   rng_seed;
+extern uint8_t    rng_fixed;                   // --fixed-rng: seeds written by the program become rng_seed
 extern uint32_t   frames_run;
 extern int8_t    *profile_out;                 // --profile-out=FILE: per-address execution counts
 extern uint8_t    profile_bin;                 // --profile-format=bin
@@ -228,7 +229,6 @@ extern uint8_t    consoleflag;
 extern int8_t    *kbdinput;
 extern int32_t    kbdport;
 extern int32_t    mouseport;
-extern uint8_t    wordsize;
 extern uint32_t   profcount;
 extern uint32_t   profcountsub;
 extern uint32_t   profcountopcode[64];
@@ -254,8 +254,6 @@ extern linked_l  *next_tpoint;
 //
 // Function prototypes
 //
-size_t    get_filesize   (int8_t *);
-uint32_t  get_word       (FILE *);
 void      put_word       (uint32_t,    uint8_t);
 uint8_t   decode         (uint32_t,    uint32_t,    float,    uint8_t);
 void      decode_display (uint32_t,    uint32_t,    float,    uint8_t);
@@ -273,6 +271,7 @@ uint8_t   alloc_memory   (int32_t);
 void      load_command   (void);
 uint32_t  load_labels    (uint8_t *,   uint8_t,     uint8_t);
 uint8_t   load_memory    (uint32_t,    int8_t *);             // load file into memory
+uint8_t   load_image     (uint32_t,    const char *, const uint8_t *, size_t);   // the same from memory
 uint8_t   unload_memory  (uint32_t);
 uint8_t   memory_chk     (uint32_t,    uint8_t,     uint8_t);
 int       dump_words    (int8_t *);                                  // --dump=N[@ADDR|@LABEL]
@@ -285,8 +284,6 @@ void      sigcrash       (int32_t);
 void      source_add_root (const char *);
 const char *source_line  (const char *, uint32_t);
 void      source_overlay (uint32_t);
-int       state_wr32     (FILE *, uint32_t);
-int       state_rd32     (FILE *, uint32_t *);
 uint8_t   state_save     (const char *);
 uint8_t   state_restore  (const char *);
 int       gpu_save       (FILE *);
@@ -299,12 +296,12 @@ void      spu_new_frame  (void);
 const int16_t *spu_frame_samples (void);        // the 735 stereo samples of the last frame mixed
 extern int8_t    *audio_out;                                             // audio.c: --audio=FILE
 void      audio_open     (void);
-void      audio_frame    (void);
 void      spu_sound_load (int32_t, uint32_t, uint32_t *);
 void      spu_cart_insert (uint32_t);
 void      spu_cart_remove (void);
 void      memc_save      (void);
 void      gpu_reset      (void);
+const uint32_t *gpu_pixels (void);                             // the screen: 640 x 360 words, 0xFFBBGGRR
 void      gpu_flush      (void);                               // paint the draws still queued (gpu.c)
 extern uint8_t   gpu_eager;                                    // --gpu-eager
 extern uint8_t   gpu_turbo;                                    // --turbo
@@ -329,8 +326,6 @@ int       cli_highlight  (const char *);                     // --highlight=TEX:
 int       cli_screengrid (const char *);                     // --screengrid[=SPEC]
 int       shots_set_frames (const char *);                   // --screenshot-at=FRAMES (shots.c)
 void      shots_set_file (const char *);                     // --screenshot-file=PATTERN
-void      shots_frame (void);
-int       shots_pending (void);                              // a requested frame is still to come (--max-frames waits)
 int       shots_complete (void);                             // every requested screenshot was written
 void      shots_report (void);                               // at exit: frames asked for and never reached
 void      gpu_grid_show  (FILE *);
@@ -359,11 +354,7 @@ uint8_t   addrprof_enabled (void);
 void      addrprof_count (uint32_t);
 extern uint8_t   turbo_mode;
 extern uint8_t   turbo_report;                                   // --turbo (turbo.c)
-extern uint32_t  spin_epoch;                                   // turbo.c: bumped by stores, port writes, volatile reads
 extern uint64_t  spin_skipped;
-extern uint8_t   spin_tracking;
-void      spin_note_store (data_t *);
-void      turbo_reset    (void);
 void      turbo_spin_observe (void);
 void      perf_repeat_snapshot (uint32_t *);
 void      perf_repeat_add (const uint32_t *, const uint32_t *, uint32_t);
@@ -379,17 +370,9 @@ int       srcdebug_selected (uint32_t *, uint32_t *, int *);   // pc, bp, number
 const char *srcdebug_func_at (uint32_t);   // pc, bp, number of the selected frame
 void      output_lua_value (uint32_t);
 void      padscript_init (void);                               // --input=SCRIPT (padscript.c)
-void      padscript_frame (void);
 void      gpustat_change (void);                               // V32TRACE host-cost model (gpu.c)
 extern uint32_t   gpustat_quads, gpustat_flushes, gpustat_pending;
-void      v32trace_frame_end (void);                           // V32TRACE: record the frame that ended (v32trace.c)
-void      v32trace_cpu_error (int32_t, uint32_t);
 void      v32trace_mark  (const char *);
-void      framestats_frame (void);                             // per-frame CPU / GPU load (framestats.c)
-void      perf_gpu_draw (int32_t, int32_t, int32_t, int32_t);  // perfstats.c: GPU / SPU counters
-void      perf_gpu_clear (void);
-void      perf_spu_command (int32_t);
-void      perf_new_frame (void);
 void      perf_reset (void);
 void      perf_skip_frames (uint32_t);
 const char *perf_csv_header (void);
@@ -400,27 +383,15 @@ void      perf_show (FILE *);
 int       perf_stat (const char *, double *);
 extern uint8_t   time_breakdown;                                    // frametime.c: --time-breakdown
 extern int8_t   *frame_log_out;                                     // --frame-log=FILE
-uint64_t  ft_now (void);
-void      ft_gpu (uint64_t);
-void      ft_spu (uint64_t);
-void      ft_enter (void);
 void      ft_frame (uint64_t, uint64_t, uint64_t, uint64_t);
 void      ft_write (void);
 const char *ioports_name (uint16_t);                                // ioports.c
 extern int8_t    *gpu_trace_out;                                    // gputrace.c: --gpu-trace=FILE
 extern int8_t    *spu_trace_out;                                    // --spu-trace=FILE
-void      gputrace_write (uint16_t, int32_t, float);
-void      gputrace_frame (void);
 void      gputrace_close (void);
 int       gputrace_dump (const char *);
 void      spu_trace_snapshot (FILE *);
-void      gputrace_write_u16 (FILE *, uint32_t);
-void      gputrace_write_u32 (FILE *, uint32_t);
-void      perf_gpu_command (int32_t);
-void      perf_port_write (uint16_t);
-void      perf_port_read (uint16_t);
 void      perf_instruction (void);
-void      perf_memc_access (void);
 int       spu_channels_playing (void);
 void      perf_bus_words (int);
 void      perf_history (int);
@@ -430,15 +401,11 @@ int       perf_save (const char *, int);
 void      framestats_write (void);
 void      v32trace_init  (void);                               // V32TRACE (v32trace.c)
 void      v32trace_ready (void);
-void      v32trace_instr (uint32_t);
-void      v32trace_frame (void);
-void      v32trace_write (void);
 extern int8_t   *v32trace_out;
 extern int8_t   *v32trace_meta_file;
 extern int8_t   *v32trace_label_file;
 extern uint8_t   v32trace_norestart;
 extern uint8_t   v32trace_continue;
-extern uint8_t   v32trace_on;
 void      update_frame   (void);                              // updating FrameCounter
 uint32_t  word2int       (word_t *);
 float     word2float     (word_t *);
@@ -463,7 +430,6 @@ extern int8_t       heap_on;                                         // --heap[=
 extern const char  *heap_asm_arg;
 void      heap_init (void);
 void      heap_poll (void);
-void      heap_frame (void);
 void      heap_report (void);
 extern const char  *expect_reach_arg;                                // --expect-reach=LIST (expectreach.c)
 extern uint8_t      expect_missed;
@@ -475,7 +441,6 @@ void      runctl_init    (void);                              // runctl.c: batch
 void      runctl_reset   (void);
 void      runctl_run     (uint32_t);
 void      runctl_until   (const char *, uint32_t,   uint32_t);
-void      runctl_frame   (void);
 void      runctl_expect_value   (wloc_t, uint8_t, wloc_t, uint8_t);
 void      runctl_expect_stat    (const char *, const char *, const char *);
 void      runctl_expect_console (const char *, uint32_t);
@@ -511,5 +476,7 @@ int       srcdebug_function (const char *, uint32_t *);
 void      srcdebug_list  (const char *, uint32_t, int, const char *);
 const char *source_lang  (const char *);                       // "LUA", "C" or "ASM", by the file's extension
 void      source_suppress (uint32_t);                          // source.c: do not print the overlay at this IP once
+
+#include "hooks.h"
 
 #endif

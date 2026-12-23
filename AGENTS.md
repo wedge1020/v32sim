@@ -29,6 +29,8 @@ AGENTS.md) and `docs/TOOLS.md` (which tool for which question). The rest of this
 ## Layout
 
 ```
+core/                the console (v32core), shared with v32emu and V32toC: nothing here may call the simulator except
+                     through core/hooks.h (`make core` builds it alone, which shows a stray call when v32emu links)
 src/ inc/            the simulator (README "Project Layout"); gen/ is the flex/bison output, checked in
 tools/               scripts for people who test other projects with v32sim (docs/TOOLS.md)
   v32mkcart.sh         C/C++/Lua/asm -> cartridge with debug files (v32cc/v32c++/v32lua + v32as, optional v32opt -O, or the stock tools)
@@ -72,7 +74,7 @@ docs/                USAGE (command-line reference; USAGE.es.md, USAGE.fr.md) TO
 - Add an option: `src/args.c` (long option number), `src/help.c`, `inc/globals.h`, README "Usage", `docs/USAGE.md`, `man/v32sim.1`
   (and the translations, see Docs), and a test. A new prompt command goes in `src/lexer.l`, `src/parser.y`, `src/command.c`
   (its command table) and `src/help.c`, and in README "Commands".
-  A new per-frame hook goes in `src/update_sys.c: update_frame` before `timer_change_frame` (ports still hold the
+  A new per-frame hook goes in `core/update_sys.c: update_frame` (declare it in `core/hooks.h`, with an empty version in `core/hooks_none.c`) before `timer_change_frame` (ports still hold the
   frame that ended). `src/framestats.c` is the model of a read-only observer.
 - Version: `inc/version.h` (`YYYYMMDD-dev`). Bump it when you change behaviour others depend on, with `make version VERSION=X`: it
   also writes TODO.md's "Status as of version" line and the `.TH` line (version and month) of the man pages; nothing else carries the number.
@@ -91,5 +93,5 @@ docs/                USAGE (command-line reference; USAGE.es.md, USAGE.fr.md) TO
   POSIX "MSYS" environment (unchanged sources; msys-2.0.dll and the readline/ncurses DLLs are zipped beside the binary).
   A native UCRT64/MinGW build would need a small `#ifdef _WIN32` layer first: the termios keyboard source in `src/v32io.c`
   (console API instead), BSD sockets and `fcntl(O_NONBLOCK)` in `src/devhost.c` (winsock, `ioctlsocket`), `O_BINARY` on the
-  card and storage `open()`s (`src/memc.c`, `src/devhost.c`), `getline()` (`src/input.c`), SIGBUS (`src/main.c`,
-  `src/signal.c`), and `<regex.h>` from MSYS2's libsystre (`src/gpu.c`, link `-lsystre`).
+  card and storage `open()`s (`core/memc.c`, `src/devhost.c`), `getline()` (`src/input.c`), SIGBUS (`src/main.c`,
+  `src/signal.c`), and `<regex.h>` from MSYS2's libsystre (`core/gpu.c`, link `-lsystre`).

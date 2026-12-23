@@ -38,13 +38,13 @@ uint64_t  spin_skipped     = 0;            // cycles fast-forwarded (statistics,
 
 uint8_t   spin_tracking    = FALSE;        // a snapshot is live: stores are logged (memory.c calls spin_note_store)
 
-static struct { data_t *cell; int32_t old; }  slog[SPIN_LOG];
+static struct { word_t *cell; int32_t old; }  slog[SPIN_LOG];
 static int  nlog  = 0;
 
 //
 // a store is about to change *cell: remember what it held at the snapshot, once per word
 //
-void  spin_note_store (data_t *cell)
+void  spin_note_store (word_t *cell)
 {
     int  i  = 0;
 
@@ -61,7 +61,7 @@ void  spin_note_store (data_t *cell)
         return;
     }
     slog[nlog].cell  = cell;
-    slog[nlog].old   = cell -> value.i32;
+    slog[nlog].old   = cell -> i32;
     nlog             = nlog + 1;
 }
 
@@ -71,7 +71,7 @@ static int  memory_restored (void)
 
     for (i = 0; i < nlog; i = i + 1)
     {
-        if (slog[i].cell -> value.i32 != slog[i].old)
+        if (slog[i].cell -> i32 != slog[i].old)
         {
             return (FALSE);
         }

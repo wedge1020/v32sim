@@ -337,7 +337,7 @@ bell() {   # $1 = host seconds ("0" = no host), rest = v32sim options; prints "f
     local secs=$1; shift
     python3 -I "$V32IO/tools/v32dev.py" format "$W/bell.memc" --ch0 serial --force >/dev/null 2>&1
     local hp=""
-    if [ "$secs" != "0" ]; then python3 -I "$HERE/doorbell_host.py" "$W/bell.memc" "$secs" & hp=$!; fi
+    if [ "$secs" != "0" ]; then python3 -I "$HERE/doorbell_host.py" "$W/bell.memc" "$secs" & hp=$!; sleep 0.5; fi   # the host has to be up before the run is over
     printf 'run 330\nprint [0x00200000]\nprint [0x00200001]\nprint [0x00200002]\nprint [0x00200003]\nquit\n' \
       | "$SIM" --batch --fast -x --max-frames=400 -B "$V32BIOS" -M "$W/bell.memc" "$@" "$W/bell/bell.v32" 2>&1 \
       | sed -n 's/^\[0x0020000[0-3](0x\([0-9A-F]*\))\].*/\1/p' | tr '\n' ' '

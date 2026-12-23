@@ -47,6 +47,10 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --fixed-clock[=Y,D,S] TIM_CurrentDate/Time start at year Y, day D (0 = Jan 1st), S seconds\n");
     fprintf (stdout, "                           (default 2026,0,0) instead of the host clock (reproducible runs)\n");
     fprintf (stdout, "     --seed=N              seed the RNG_CurrentValue generator with N at startup\n");
+    fprintf (stdout, "     --fixed-rng[=N]       as --seed=N (default 1), and seeds the program writes to RNG_CurrentValue become N too: the\n");
+    fprintf (stdout, "                           same random numbers however it seeds the generator\n");
+    fprintf (stdout, "     --host-math           float instructions and rotated drawing as this computer's C library and CPU do them, not the\n");
+    fprintf (stdout, "                           same on every host (for comparing with a ConsoleLogic built here)\n");
     fprintf (stdout, "     --tty                 full-screen interactive mode: the text console on this terminal, keys\n");
     fprintf (stdout, "                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,\n");
     fprintf (stdout, "                           Ctrl-\\ = real time <-> as fast as possible (--fast)\n");

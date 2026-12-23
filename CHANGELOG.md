@@ -1,5 +1,15 @@
 # Changelog
 
+## 20261223-dev
+- **The console is a library now: `core/` (v32core).** The hardware (`gpu.c`, `spu.c`, `ioports.c`, `memory.c`, `memc.c`, `gamepad.c`, `load.c`, `update_sys.c`, ...) moved there from `src/`. What it calls that is not hardware is listed in `core/hooks.h`. `make core` builds `libv32core.a`, with an interface for other programs (`core/v32core.h`) and a CPU for them (`core/cpu.c`); v32emu and V32toC use it. v32sim behaves as before.
+- **Faster, and a lot less memory.** A word of memory takes 4 bytes instead of 24 (RAM: 16 MB instead of 96; textures the same), ROMs load in one go, and the GPU paints four pixels at a time with the same float operations, so the same pictures. Examples, 600 cartridge frames with `--fast` and all outputs: HULLABAHUE 9.4 to 3.7 s, QASIRA 3.0 to 0.5 s.
+- **The same float results on every host.** `SIN`, `ACOS`, `ATAN2`, `LOG`, `POW` and the GPU's rotation come from `core/math/` instead of the C library (macOS, the BSDs, musl and glibc differ in the last bit), and NaNs and out-of-range `CFI` turn out as on x86-64 with gcc. On Linux x86-64 with glibc 2.39 nothing changes. **`--host-math`** leaves them to the host as before.
+- **New: `--fixed-rng[=N]`**: as `--seed=N`, and seeds the program writes to `RNG_CurrentValue` become N too. The console's generator starts at 1 each time; what makes runs differ is the seed a program takes from the clock or from the moment a button is pressed.
+- **Fix: V32TRACE hot spots with equal counts came in an order that depended on the C library's `qsort()`.** They are in label order now.
+- **Fix: `unload` and `load` of the same cartridge changed its checksum**, so a state saved before could not be restored after it.
+- `.gitignore` and `make clean` no longer treat `core` as a crash dump: it is a folder of sources now.
+- `tests/run_harness_tests.sh`: the doorbell check waits for its Python host to be up (v32sim could be done before).
+
 ## 20261222-dev
 - **Fix: real-time runs were slow where the host wakes late** (macOS). Each frame slept for what was left of it, so every late wake-up added to the run, and a host playing the sound ran short of it. Frames are now due on a fixed schedule, so a late one is made up by the next (`src/update_sys.c`).
 - **New: sound.** The SPU now mixes the playing channels into 735 stereo samples a frame, as `V32SPU::UpdateOutputBuffer` does (16-bit sums with no clipping: a sum out of range wraps), and `--audio=FILE` writes them as a WAV file. `spu_frame_samples()` hands the frame to a host that embeds v32sim (V32toC). `tools/oracle/v32orun --audio=FILE` dumps the console logic's own output. Test: `tests/run_audio.sh TOOLS` compares the two sample for sample over random SPU programs.

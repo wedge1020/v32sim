@@ -15,6 +15,8 @@ else
     ( cd "$W/gen" && bison --defines=parser.h -o parser.c "$SRC/src/parser.y" && flex -o lexer.c "$SRC/src/lexer.l" &&
       bison -p asm --defines=asm_parser.h -o asm_parser.c "$SRC/src/asm_parser.y" && flex -P asm -o asm_lexer.c "$SRC/src/asm_lexer.l" ) || exit 1
 fi
+# core/ but for what only other programs use (as the Makefile)
+CORE=$(ls "$SRC"/core/*.c | grep -v -e /hooks_none.c -e /cpu.c -e /v32core.c)
 LH=; [ "$(uname -s)" = Darwin ] || LH=-lhistory
-( cd "$W" && cc -O2 -ffp-contract=off -w --std=gnu18 -funsigned-char -I"$SRC/inc" -Igen -o "$OUT/v32sim" "$SRC"/src/*.c gen/*.c -lreadline -lm $LH ) || { echo "v32sim build failed" >&2; exit 1; }
+( cd "$W" && cc -O2 -ffp-contract=off -w --std=gnu18 -funsigned-char -I"$SRC/inc" -I"$SRC/core" -Igen -o "$OUT/v32sim" "$SRC"/src/*.c $CORE gen/*.c -lreadline -lm $LH ) || { echo "v32sim build failed" >&2; exit 1; }
 rm -rf "$W"; echo "built $OUT/v32sim"

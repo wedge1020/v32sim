@@ -1,4 +1,5 @@
 #include "defines.h"
+#include "cpumath.h"
 #include "devhost.h"
 #include "portable.h"
 
@@ -54,6 +55,8 @@ void  process_args (int32_t  argc, int8_t **argv)
        { "dump",           required_argument, 0, 31  },
        { "fixed-clock",    optional_argument, 0, 32  },
        { "seed",           required_argument, 0, 33  },
+       { "fixed-rng",      optional_argument, 0, 227 },
+       { "host-math",      no_argument,       0, 228 },
        { "profile-out",    required_argument, 0, 34  },
        { "profile-format", required_argument, 0, 35  },
        { "profile-top",    required_argument, 0, 36  },
@@ -533,6 +536,20 @@ void  process_args (int32_t  argc, int8_t **argv)
             case 33: // seed
                 rng_seed_set       = TRUE;
                 rng_seed           = (uint32_t) strtoul (optarg, NULL, 0);
+                break;
+
+            case 227: // fixed-rng
+                rng_fixed          = TRUE;
+                rng_seed_set       = TRUE;
+                rng_seed           = (optarg != NULL) ? (uint32_t) strtoul (optarg, NULL, 0) : 1;
+                if ((rng_seed & 0x7FFFFFFF) == 0)
+                {
+                    rng_seed       = 1;                       // the generator never holds 0
+                }
+                break;
+
+            case 228: // host-math
+                v32_host_math      = 1;
                 break;
 
             case 29: // console-color

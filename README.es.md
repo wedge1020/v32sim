@@ -287,6 +287,10 @@ Mandatory arguments to long options are mandatory for short options too.
      --fixed-clock[=Y,D,S] TIM_CurrentDate/Time start at year Y, day D (0 = Jan 1st), S seconds
                            (default 2026,0,0) instead of the host clock (reproducible runs)
      --seed=N              seed the RNG_CurrentValue generator with N at startup
+     --fixed-rng[=N]       as --seed=N (default 1), and seeds the program writes to RNG_CurrentValue become N too: the
+                           same random numbers however it seeds the generator
+     --host-math           float instructions and rotated drawing as this computer's C library and CPU do them, not the
+                           same on every host (for comparing with a ConsoleLogic built here)
      --tty                 full-screen interactive mode: the text console on this terminal, keys
                            to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
                            Ctrl-\ = real time <-> as fast as possible (--fast)

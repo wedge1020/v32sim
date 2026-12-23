@@ -121,6 +121,8 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | `--gpu-eager` | Paint every GPU command at once (same pictures; for comparing and timing). |
 | `--fixed-clock[=Y,D,S]` | `TIM_CurrentDate/Time` start at year Y, day D (0 = Jan 1st), S seconds (default `2026,0,0`) instead of the host clock. |
 | `--seed=N` | Seed `RNG_CurrentValue` with N at startup. |
+| `--fixed-rng[=N]` | As `--seed=N` (default 1), and any seed the program writes to `RNG_CurrentValue` becomes N too: the same random numbers however it seeds the generator. |
+| `--host-math` | Float instructions and rotated drawing as this computer's C library and CPU do them. Without it they give the same bits on every host. For comparing with a ConsoleLogic built on the same machine. |
 | `--fixed-cycles` | Reads of `TIM_CycleCounter` return 0. |
 | `--warn-halt` | Say on stderr when the program executes HLT (the emulator then stops). |
 | `--halt-status=N` | Exit status N (1-255) when the run ends at HLT and nothing else went wrong. |

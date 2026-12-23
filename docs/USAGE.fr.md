@@ -124,6 +124,8 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 | `--gpu-eager` | Peint chaque commande GPU immédiatement (mêmes images ; pour comparer et chronométrer). |
 | `--fixed-clock[=Y,D,S]` | `TIM_CurrentDate/Time` démarrent à l'année Y, au jour D (0 = 1er janvier), à S secondes (par défaut `2026,0,0`) au lieu de l'horloge de l'hôte. |
 | `--seed=N` | Initialise `RNG_CurrentValue` avec N au démarrage. |
+| `--fixed-rng[=N]` | Comme `--seed=N` (1 par défaut), et toute graine que le programme écrit dans `RNG_CurrentValue` devient N : les mêmes nombres aléatoires quelle que soit la graine choisie. |
+| `--host-math` | Instructions flottantes et dessin avec rotation tels que les font la bibliothèque C et le processeur de cette machine. Sans elle, ils donnent les mêmes bits sur toutes les machines. Pour comparer avec un ConsoleLogic compilé sur la même machine. |
 | `--fixed-cycles` | Les lectures de `TIM_CycleCounter` renvoient 0. |
 | `--warn-halt` | Signale sur stderr quand le programme exécute HLT (l'émulateur s'arrête alors). |
 | `--halt-status=N` | Code de sortie N (1-255) quand l'exécution se termine sur HLT et que rien d'autre n'a mal tourné. |

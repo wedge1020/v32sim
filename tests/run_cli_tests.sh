@@ -58,6 +58,8 @@ for o in --frame-stats --frame-log --gpu-trace --spu-trace --profile-out; do
 done
 check "the cartridge is unchanged"    "$(cksum < "$W/keep.v32")" "$sum0"
 H=$("$SIM" --help)
+echo "== --fixed-rng, --host-math (20261223-dev)"
+timeout 20 "$SIM" --batch --fixed-rng=5 --host-math -r --fast --max-frames=2 -B "$W/bios.v32" "$W/h.v32" >/dev/null 2>&1 </dev/null; check "accepted" "$?" "0"
 for o in $(grep -o '{ "[a-z0-9-]*"' "$HERE/../src/args.c" | tr -d '{ "'); do
     case "$H" in *"--$o"*) ok;; *) bad "--help lacks --$o";; esac
 done

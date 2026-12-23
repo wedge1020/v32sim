@@ -3,7 +3,8 @@
 # v32sim Makefile
 #
 # directory layout:
-#   src/  C sources, plus lexer.l (flex) and parser.y (bison)
+#   core/ the console itself (v32core): hardware, CPU, math; also built as a library for v32emu and V32toC
+#   src/  C sources of the simulator, plus lexer.l (flex) and parser.y (bison)
 #   inc/  headers
 #   obj/  build intermediates (.o, .d, and the
 #         flex/bison generated lexer.c, parser.c,
@@ -29,7 +30,9 @@ INCDIR  = inc
 OBJDIR  = obj
 BINDIR  = bin
 
-INC     = -I$(INCDIR) -I$(OBJDIR)
+COREDIR = core
+
+INC     = -I$(INCDIR) -I$(COREDIR) -I$(OBJDIR)
 
 # Optimization. -O2 and link-time optimization are the default (the simulator is a hot loop spread over several
 # files: LTO lets the memory, port and cycle helpers inline into it); 'make LTO=' builds without LTO, 'make OPT=-O3' etc.
@@ -79,7 +82,9 @@ LIBS := $(READLINE_LIB) $(LIBS)
 SRC     = $(wildcard $(SRCDIR)/*.c)
 GENSRC  = $(OBJDIR)/lexer.c $(OBJDIR)/parser.c $(OBJDIR)/asm_lexer.c $(OBJDIR)/asm_parser.c
 GENHDR  = $(OBJDIR)/parser.h $(OBJDIR)/asm_parser.h
-OBJ     = $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRC)) $(GENSRC:.c=.o)
+# the parts of core/ the simulator uses: its own CPU is in decode.c, its hooks are its tools
+CORESRC = $(filter-out $(addprefix $(COREDIR)/,hooks_none.c cpu.c v32core.c),$(wildcard $(COREDIR)/*.c))
+OBJ     = $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRC)) $(patsubst $(COREDIR)/%.c,$(OBJDIR)/core_%.o,$(CORESRC)) $(GENSRC:.c=.o)
 DEPS    = $(OBJ:.o=.d)
 BIN     = $(BINDIR)/$(TARGET)
 
@@ -95,6 +100,9 @@ $(BIN): $(OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(INC) $(OBJ) -o $@ $(LIBS)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c $(GENHDR) | $(OBJDIR)
+	$(CC) $(CFLAGS) $(INC) -MMD -MP -c $< -o $@
+
+$(OBJDIR)/core_%.o: $(COREDIR)/%.c | $(OBJDIR)
 	$(CC) $(CFLAGS) $(INC) -MMD -MP -c $< -o $@
 
 # without flex and bison (tools/build-nogen.sh's situation) the checked-in output in gen/ is used
@@ -128,6 +136,24 @@ $(OBJDIR)/parser.o $(OBJDIR)/lexer.o $(OBJDIR)/asm_parser.o $(OBJDIR)/asm_lexer.
 	$(CC) $(CFLAGS) $(GENFLAGS) $(INC) -MMD -MP -c $< -o $@
 
 $(OBJDIR) $(BINDIR):
+	mkdir -p $@
+
+# the core as a library, for programs that use core/v32core.h (v32emu, V32toC): make core [CC=...] [LIBDIR=dir]
+#   link with -I$(COREDIR) and LIBDIR/libv32core.a. Hooks (core/hooks.h) the program does not define come from
+#   hooks_none.c, one object per group. Not built with LTO, so that any compiler can link it.
+LIBDIR  ?= $(OBJDIR)/lib
+AR      ?= ar
+HOOKGROUPS = host perf turbo trace gputrace shots pad audio time state v32io devhost
+LIBOBJ  = $(patsubst $(COREDIR)/%.c,$(LIBDIR)/%.o,$(CORESRC) $(COREDIR)/cpu.c $(COREDIR)/v32core.c) $(HOOKGROUPS:%=$(LIBDIR)/none_%.o)
+LIBFLAGS = -w --std=gnu18 -funsigned-char $(OPT) -ffp-contract=off -fwrapv -fno-strict-aliasing $(CORE_CFLAGS)
+core: $(LIBDIR)/libv32core.a
+$(LIBDIR)/libv32core.a: $(LIBOBJ)
+	rm -f $@ && $(AR) rcs $@ $(LIBOBJ)
+$(LIBDIR)/%.o: $(COREDIR)/%.c $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
+	$(CC) $(LIBFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
+$(LIBDIR)/none_%.o: $(COREDIR)/hooks_none.c $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
+	$(CC) $(LIBFLAGS) -DHOOKS_$* -I$(INCDIR) -I$(COREDIR) -c $< -o $@
+$(LIBDIR):
 	mkdir -p $@
 
 # development build; object files are not rebuilt on flag changes, so run
@@ -312,11 +338,11 @@ dist: $(BIN)
 	@echo "built $(DISTZIP)"
 
 clean:
-	@rm -vf .*.sw[op] *.save* *~ core errors *.patch *.zip ../v32sim-project.zip ../v32sim-project-[0-9]*.zip
+	@rm -vf .*.sw[op] *.save* *~ errors *.patch *.zip ../v32sim-project.zip ../v32sim-project-[0-9]*.zip
 	@rm -vf $(DEPS) $(GENSRC) $(GENHDR) $(BINDIR)/$(TARGET)
 	@rm -rf $(OBJDIR) dist
 
-.PHONY: all debug asan gen oracle check test test-harness version dist install uninstall sysinstall sysuninstall clean archive
+.PHONY: all core debug asan gen oracle check test test-harness version dist install uninstall sysinstall sysuninstall clean archive
 
 -include $(DEPS)
 

@@ -1,0 +1,19 @@
+// Arm's sinf, cosf, logf and powf (math/, unchanged) in one file, as v32m_sinf and so on.
+#include "math/arm.h"
+#include "math/math_config.h"
+#include "math/sincosf_data.c"
+#include "math/sinf.c"
+#include "math/cosf.c"
+#include "math/logf_data.c"
+#include "math/logf.c"
+#undef T
+#undef A
+#undef Ln2
+#undef N
+#undef OFF
+#include "math/exp2f_data.c"
+#undef N
+#include "math/powf_log2_data.c"
+#undef N
+#include "math/powf.c"
+#include "math/math_errf.c"
