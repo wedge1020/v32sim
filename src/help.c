@@ -32,13 +32,13 @@ void  usage (int8_t *program)
     fprintf (stdout, " -w, --watch-for=OPCODE    run until OPCODE is encountered\n");
     fprintf (stdout, " -v, --verbose             enable more verbose output\n");
     fprintf (stdout, " -V, --version             display version information and exit\n");
-    fprintf (stdout, "     --v32kbd[=PORT]       emulate a v32kbd keyboard on gamepad PORT (default 0)\n");
+    fprintf (stdout, "     --v32kbd[=PORT]       emulate a v32kbd keyboard on gamepad PORT (default 2)\n");
     fprintf (stdout, "     --kbd-input=SOURCE    host key source: stdin, fd:N, FIFO/pipe/file (implies --v32kbd)\n");
     fprintf (stdout, "     --kbd-sync            v32kbd: deliver the next key event only after the program has read the gamepad\n                           since the last one (the default replaces it, as the real keyboard does)\n");
     fprintf (stdout, "     --dirty-ram[=WORD]    fill RAM with WORD (default 0xFFFFFFFF; 'random': junk) when the BIOS hands over to the\n                           cartridge: finds programs that count on RAM being zero\n");
     fprintf (stdout, "     --warn-halt           say on stderr when the program executes HLT (the emulator then stops)\n");
     fprintf (stdout, "     --halt-status=N       exit status N (1-255) when the run ends at HLT (and nothing else went wrong)\n");
-    fprintf (stdout, "     --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 1); drive it with the\n                           'mouse' command\n");
+    fprintf (stdout, "     --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 3); drive it with the\n                           'mouse' command\n");
     fprintf (stdout, "     --fast                do not throttle to real time (frames run as fast as possible)\n");
     fprintf (stdout, "     --turbo[=report]      --fast, plus: spin loops that cannot change anything are fast-forwarded and a full GPU\n                           pixel queue is dropped instead of painted (screenshots may then be incomplete; README \"Turbo mode\");\n                           =report prints what was skipped to stderr at exit\n");
     fprintf (stdout, "     --gpu-eager           paint every GPU command at once instead of when a screenshot or save needs the pixels\n                           (same pictures; for comparing, and for timing the painting itself)\n");
@@ -52,7 +52,7 @@ void  usage (int8_t *program)
     fprintf (stdout, "     --host-math           float instructions and rotated drawing as this computer's C library and CPU do them, not the\n");
     fprintf (stdout, "                           same on every host (for comparing with a ConsoleLogic built here)\n");
     fprintf (stdout, "     --tty                 full-screen interactive mode: the text console on this terminal, keys\n");
-    fprintf (stdout, "                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,\n");
+    fprintf (stdout, "                           to a v32kbd (port 2 unless --v32kbd=N); Ctrl-] = debugger,\n");
     fprintf (stdout, "                           Ctrl-\\ = real time <-> as fast as possible (--fast)\n");
     fprintf (stdout, "     --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)\n");
     fprintf (stdout, "     --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console\n");
@@ -222,7 +222,7 @@ void  help  (uint8_t  item)
         case INPUT_MOUSE:
             fprintf (stdout, "SYNOPSIS:\n");
             fprintf (stdout, "    mouse                    show the mouse state\n");
-            fprintf (stdout, "    mouse attach [PORT]      emulate a v32mouse on gamepad PORT (default 1)\n");
+            fprintf (stdout, "    mouse attach [PORT]      emulate a v32mouse on gamepad PORT (default 3)\n");
             fprintf (stdout, "    mouse detach\n");
             fprintf (stdout, "    mouse move DX DY         move by steps (the device sends at most 5 per axis per\n");
             fprintf (stdout, "                             frame, so a long move takes several frames)\n");
@@ -239,7 +239,7 @@ void  help  (uint8_t  item)
         case INPUT_KBD:
             fprintf (stdout, "SYNOPSIS:\n");
             fprintf (stdout, "    kbd                      show the keyboard state\n");
-            fprintf (stdout, "    kbd attach [PORT]        emulate a v32kbd on gamepad PORT (default 0)\n");
+            fprintf (stdout, "    kbd attach [PORT]        emulate a v32kbd on gamepad PORT (default 2)\n");
             fprintf (stdout, "    kbd detach\n");
             fprintf (stdout, "    kbd type TEXT            type text (C escapes: \\n \\r \\t \\b \\e \\xHH \\uHHHH)\n");
             fprintf (stdout, "    kbd key KEY [MODE]       KEY: a, f1, enter, esc, up, ctrl+c, shift+tab, 0x41 ...\n");

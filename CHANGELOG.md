@@ -1,5 +1,8 @@
 # Changelog
 
+## 20261223-dev, fourth build
+- **`--v32kbd` and `kbd attach` without a port now mean port 2, the third gamepad (was 0), and `--v32mouse` and `mouse attach` port 3, the fourth (was 1).** So do `--tty` and `--kbd-input` without `--v32kbd=N`. It is where v32nix (`KBD_GAMEPAD`), V32DOS (`DOS_KBD_PORT`), v32emu and `tools/v32sim-session.py` have the keyboard. Scripts that name the port are not affected; one that relied on the old default needs `--v32kbd=0`. The numbers are `V32KBD_PORT` and `V32MOUSE_PORT` in `inc/v32io.h`.
+
 ## 20261223-dev, third build
 - **The debugger is a library too: `libv32debug.a`** (`make core`; interface: `inc/v32debug.h`), for programs with a window, which cannot wait at a prompt: they run a frame at a time and hand over command lines. v32emu uses it. It takes the console over from the core's CPU between any two instructions, and gives it back. `src/simlib.c` stands in for what is about being a program in a terminal.
 - For that, the run loop of `src/main.c` is two functions in the new `src/simloop.c`, with the prompt between them, and `prompt()` has a part that takes a line (`prompt_line()`). v32sim behaves as before, at the same speed.

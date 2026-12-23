@@ -251,7 +251,7 @@ void  process_args (int32_t  argc, int8_t **argv)
                 break;
 
             case 22: // v32kbd[=PORT]
-                kbdport            = (optarg != NULL) ? atoi (optarg) : 0;
+                kbdport            = (optarg != NULL) ? atoi (optarg) : V32KBD_PORT;
                 if ((kbdport < 0) || (kbdport >= V32_NUM_GAMEPADS))
                 {
                     fprintf (stderr, "[ERROR] --v32kbd: gamepad port must be 0-3\n");
@@ -260,7 +260,7 @@ void  process_args (int32_t  argc, int8_t **argv)
                 break;
 
             case 60: // v32mouse[=PORT]
-                mouseport          = (optarg != NULL) ? atoi (optarg) : 1;
+                mouseport          = (optarg != NULL) ? atoi (optarg) : V32MOUSE_PORT;
                 if ((mouseport < 0) || (mouseport >= V32_NUM_GAMEPADS))
                 {
                     fprintf (stderr, "[ERROR] --v32mouse: gamepad port must be 0-3\n");

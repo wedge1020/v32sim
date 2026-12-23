@@ -367,7 +367,7 @@ The same for gamepad 2 (port 1); default
 .BR \-\-v32kbd [ =\fIPORT\fP ]
 Emulate a v32io keyboard on gamepad
 .I PORT
-(0 to 3, default 0).
+(0 to 3, default 2).
 .TP
 .BI \-\-kbd\-input= SOURCE
 Host key source:
@@ -385,13 +385,13 @@ keyboard does).
 .BR \-\-v32mouse [ =\fIPORT\fP ]
 Emulate a v32io mouse on gamepad
 .I PORT
-(0 to 3, default 1); drive it with the
+(0 to 3, default 3); drive it with the
 .B mouse
 command.
 .TP
 .B \-\-tty
 Full-screen interactive mode: the text console on this terminal and the keys
-to a v32kbd (port 0 unless
+to a v32kbd (port 2 unless
 .BR \-\-v32kbd=\fIN\fP ).
 Implies
 .BR \-r .

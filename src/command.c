@@ -896,7 +896,7 @@ static void  exec_mouse (cmd_t *c)
     if (*p != '\0')  { *p = '\0';  p = p + 1;  while ((*p == ' ') || (*p == '\t'))  p = p + 1; }
     b  = p;
 
-    if (0 == strcasecmp (verb, "attach"))        v32mouse_attach ((*a != '\0') ? atoi (a) : 1);
+    if (0 == strcasecmp (verb, "attach"))        v32mouse_attach ((*a != '\0') ? atoi (a) : V32MOUSE_PORT);
     else if (0 == strcasecmp (verb, "detach"))   v32mouse_detach ();
     else if (0 == strcasecmp (verb, "move"))
     {
@@ -950,7 +950,7 @@ static void  exec_kbd (cmd_t *c)
 
     if (0 == strcasecmp (verb, "attach"))
     {
-        n  = (*rest != '\0') ? atoi (rest) : 0;
+        n  = (*rest != '\0') ? atoi (rest) : V32KBD_PORT;
         v32io_kbd_attach (n);
     }
     else if (0 == strcasecmp (verb, "detach"))

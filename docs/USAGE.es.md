@@ -148,11 +148,11 @@ Las opciones marcadas (forma corta) tienen una: `-B`, etc. «Por defecto» es lo
 | `--input=GUION` | Mantiene pulsados botones del mando por **cuadro del cartucho** (0 = el primer cuadro que ejecuta el cartucho): `BOTÓN[+BOTÓN]@PRIMERO-ÚLTIMO,...` (`@CUADRO` para uno solo). Botones `LEFT RIGHT UP DOWN START A B X Y L R` (`SELECT` = X). `@ARCHIVO` lee la línea `V32_INPUT=` de ARCHIVO (un informe `.trace.txt`). Por defecto: `$V32_INPUT`. |
 | `--input-port=N` | Puerto de mando que maneja `--input` (por defecto 0); queda conectado. |
 | `--input2=GUION` | Lo mismo para el mando 2 (puerto 1); `@ARCHIVO` lee la línea `V32_INPUT2=`. Por defecto: `$V32_INPUT2`. Con `--input-port=1` es un error. |
-| `--v32kbd[=PUERTO]` | Emula un teclado v32io en el puerto de mando PUERTO (0-3, por defecto 0). El programa debe leerlo en cada cuadro. |
+| `--v32kbd[=PUERTO]` | Emula un teclado v32io en el puerto de mando PUERTO (0-3, por defecto 2). El programa debe leerlo en cada cuadro. |
 | `--kbd-input=ORIGEN` | Teclas del anfitrión: `stdin`, `fd:N`, o una ruta de FIFO/tubería/archivo. Implica `--v32kbd`. |
 | `--kbd-sync` | Entrega el siguiente evento de tecla solo después de que el programa haya leído el mando desde el anterior (por defecto: el evento nuevo reemplaza a uno sin leer, como hace el teclado real). |
-| `--v32mouse[=PUERTO]` | Emula un ratón v32io en el puerto de mando PUERTO (0-3, por defecto 1); se maneja con la orden `mouse`. |
-| `--tty` | Modo interactivo a pantalla completa: la consola de texto en este terminal, las teclas a un v32kbd (puerto 0 salvo `--v32kbd=N`), implica `-r`. Ctrl-] = indicador del depurador, `continue` vuelve. Necesita un terminal en stdin y stdout. |
+| `--v32mouse[=PUERTO]` | Emula un ratón v32io en el puerto de mando PUERTO (0-3, por defecto 3); se maneja con la orden `mouse`. |
+| `--tty` | Modo interactivo a pantalla completa: la consola de texto en este terminal, las teclas a un v32kbd (puerto 2 salvo `--v32kbd=N`), implica `-r`. Ctrl-] = indicador del depurador, `continue` vuelve. Necesita un terminal en stdin y stdout. |
 
 El mando, el teclado y el ratón también se pueden manejar desde el indicador (`gamepad`, `kbd`, `mouse`). README «El teclado v32io»,
 «El ratón v32io», «Mando con guion (--input)».

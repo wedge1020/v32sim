@@ -223,6 +223,15 @@ void  v32dbg_leave (void)
     }
 }
 
+const char *v32dbg_where (void)
+{
+    static char  where[600];
+
+    where[0]  = '\0';
+    if (v32dbg_stopped () != 0)  srcdebug_describe (rom_offset, where, sizeof (where), TRUE);
+    return (where);
+}
+
 int  v32dbg_active (void)   { return (active); }
 int  v32dbg_stopped (void)  { return (active && wanting); }
 

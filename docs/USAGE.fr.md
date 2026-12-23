@@ -148,11 +148,11 @@ Les options marquées (forme courte) en ont une : `-B`, etc. « Par défaut » e
 | `--input=SCRIPT` | Maintient des boutons de manette par **image de cartouche** (0 = première image que la cartouche exécute) : `BOUTON[+BOUTON]@PREMIÈRE-DERNIÈRE,...` (`@IMAGE` pour une seule). Boutons `LEFT RIGHT UP DOWN START A B X Y L R` (`SELECT` = X). `@FICHIER` lit la ligne `V32_INPUT=` de FICHIER (un rapport `.trace.txt`). Par défaut : `$V32_INPUT`. |
 | `--input-port=N` | Port de manette que pilote `--input` (0 par défaut) ; il est connecté. |
 | `--input2=SCRIPT` | La même chose pour la manette 2 (port 1) ; `@FICHIER` lit la ligne `V32_INPUT2=`. Par défaut : `$V32_INPUT2`. Avec `--input-port=1`, c'est une erreur. |
-| `--v32kbd[=PORT]` | Émule un clavier v32io sur le port de manette PORT (0-3, 0 par défaut). Le programme doit le lire à chaque image. |
+| `--v32kbd[=PORT]` | Émule un clavier v32io sur le port de manette PORT (0-3, 2 par défaut). Le programme doit le lire à chaque image. |
 | `--kbd-input=SOURCE` | Touches de l'hôte : `stdin`, `fd:N`, ou un chemin de FIFO/tube/fichier. Implique `--v32kbd`. |
 | `--kbd-sync` | Ne remet l'événement de touche suivant qu'une fois que le programme a lu la manette depuis le précédent (par défaut, le nouvel événement remplace un événement non lu, comme le fait le vrai clavier). |
-| `--v32mouse[=PORT]` | Émule une souris v32io sur le port de manette PORT (0-3, 1 par défaut) ; pilotez-la avec la commande `mouse`. |
-| `--tty` | Mode interactif plein écran : la console texte sur ce terminal, les touches vers un v32kbd (port 0 sauf `--v32kbd=N`), implique `-r`. Ctrl-] = invite du débogueur, `continue` revient. Exige un terminal sur stdin et stdout. |
+| `--v32mouse[=PORT]` | Émule une souris v32io sur le port de manette PORT (0-3, 3 par défaut) ; pilotez-la avec la commande `mouse`. |
+| `--tty` | Mode interactif plein écran : la console texte sur ce terminal, les touches vers un v32kbd (port 2 sauf `--v32kbd=N`), implique `-r`. Ctrl-] = invite du débogueur, `continue` revient. Exige un terminal sur stdin et stdout. |
 
 La manette, le clavier et la souris peuvent aussi être pilotés depuis l'invite (`gamepad`, `kbd`, `mouse`). README « Le Clavier
 v32io », « La Souris v32io », « Manette Scriptée (--input) ».

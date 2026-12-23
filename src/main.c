@@ -432,7 +432,7 @@ int32_t   main (int32_t  argc, char **argv)
     {
         if (kbdport                <  0)
         {
-            v32io_kbd_attach (0);
+            v32io_kbd_attach (V32KBD_PORT);
         }
         v32io_kbd_source ((const char *) kbdinput);
     }

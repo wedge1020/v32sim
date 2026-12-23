@@ -243,7 +243,7 @@ Mandatory arguments to long options are mandatory for short options too.
  -w, --watch-for=OPCODE    run until OPCODE is encountered
  -v, --verbose             enable more verbose output
  -V, --version             display version information and exit
-     --v32kbd[=PORT]       emulate a v32kbd keyboard on gamepad PORT (default 0)
+     --v32kbd[=PORT]       emulate a v32kbd keyboard on gamepad PORT (default 2)
      --kbd-input=SOURCE    host key source: stdin, fd:N, FIFO/pipe/file (implies --v32kbd)
      --kbd-sync            v32kbd: deliver the next key event only after the program has read the gamepad
                            since the last one (the default replaces it, as the real keyboard does)
@@ -251,7 +251,7 @@ Mandatory arguments to long options are mandatory for short options too.
                            cartridge: finds programs that count on RAM being zero
      --warn-halt           say on stderr when the program executes HLT (the emulator then stops)
      --halt-status=N       exit status N (1-255) when the run ends at HLT (and nothing else went wrong)
-     --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 1); drive it with the
+     --v32mouse[=PORT]     emulate a v32mouse on gamepad PORT (default 3); drive it with the
                            'mouse' command
      --fast                do not throttle to real time (frames run as fast as possible)
      --turbo[=report]      --fast, plus: spin loops that cannot change anything are fast-forwarded and a full GPU
@@ -269,7 +269,7 @@ Mandatory arguments to long options are mandatory for short options too.
      --host-math           float instructions and rotated drawing as this computer's C library and CPU do them, not the
                            same on every host (for comparing with a ConsoleLogic built here)
      --tty                 full-screen interactive mode: the text console on this terminal, keys
-                           to a v32kbd (port 0 unless --v32kbd=N); Ctrl-] = debugger,
+                           to a v32kbd (port 2 unless --v32kbd=N); Ctrl-] = debugger,
                            Ctrl-\ = real time <-> as fast as possible (--fast)
      --console-color=MODE  text console colors: none, 16, 256, true, auto (--tty: auto)
      --cursor-color=COLOR  recolor the cursor block (BIOS character 20) on the text console
@@ -803,9 +803,9 @@ The mouse, `v32mouse`, is two counters of 12 positions (X on Left/Right/X/Y, Y o
 control changes per step) and three buttons (Start = middle, A = left, B = right). A program reads the counters once per frame, so the
 device sends at most 5 steps per axis per frame; a longer move takes several frames. v32sim emulates one on any port but the keyboard's:
 
-    v32sim --v32mouse=1 -B bios.v32 cart.v32            (then drive it from the prompt or a --batch script)
+    v32sim --v32mouse=3 -B bios.v32 cart.v32            (then drive it from the prompt or a --batch script)
 
-`mouse attach [PORT]` (default 1), `mouse detach`, `mouse move DX DY`, `mouse click|down|up [left|right|middle]` (a click is down, two
+`mouse attach [PORT]` (default 3), `mouse detach`, `mouse move DX DY`, `mouse click|down|up [left|right|middle]` (a click is down, two
 frames, up), `mouse wait N` (frames), `mouse clear`, `mouse` (status: counters, buttons, queue). Actions wait in a 4096-entry queue and
 are delivered one per frame, in order, before the frame runs. Restoring a saved state forgets queued actions and takes the counters from
 the restored gamepad. `tests/vectors/mouse_*.vec` (from the v32io project) are checked frame by frame by
@@ -817,10 +817,10 @@ v32io devices look like a gamepad to the program. The keyboard, `v32kbd`, uses
 Left/Right as a strobe, Up/Down for press/release, and Start A B X Y L R as a
 7-bit key code, one key event per frame. v32sim emulates one on any port:
 
-    v32sim --v32kbd=1 --kbd-input=stdin -B bios.v32 cart.v32
+    v32sim --v32kbd=2 --kbd-input=stdin -B bios.v32 cart.v32
     v32sim --kbd-input=/tmp/keys cart.v32            (a FIFO, pipe or file)
 
-or from the prompt: `kbd attach 1`, `kbd type "ls -l\n"`, `kbd key ctrl+c`,
+or from the prompt: `kbd attach 2`, `kbd type "ls -l\n"`, `kbd key ctrl+c`,
 `kbd key f1 down`, `kbd input FILE`, `kbd sync on|off`, `kbd` (status), `kbd clear`.
 
 Text becomes key events the way a US keyboard produces them (shift is held
@@ -882,8 +882,8 @@ box outline, can be listed after the color.
 
 ### Interactive mode
 
-    v32sim --tty -B bios.v32 v32nix.v32            keyboard on gamepad 0
-    v32sim --tty --v32kbd=1 -B bios.v32 cart.v32   keyboard on gamepad 1
+    v32sim --tty -B bios.v32 v32nix.v32            keyboard on port 2, the third gamepad
+    v32sim --tty --v32kbd=1 -B bios.v32 cart.v32   keyboard on port 1
 
 `--tty` runs the program with the text console on your terminal (alternate
 screen, repainted when the text changes) and your keys going to an emulated

@@ -145,11 +145,11 @@ Options marked (short form) have one: `-B`, etc. "Default" is what applies when 
 | `--input=SCRIPT` | Hold gamepad buttons by **cartridge frame** (0 = first frame the cartridge runs): `BUTTON[+BUTTON]@FIRST-LAST,...` (`@FRAME` for one). Buttons `LEFT RIGHT UP DOWN START A B X Y L R` (`SELECT` = X). `@FILE` reads the `V32_INPUT=` line of FILE (a `.trace.txt` report). Default: `$V32_INPUT`. |
 | `--input-port=N` | Gamepad port `--input` drives (default 0); it is connected. |
 | `--input2=SCRIPT` | The same for gamepad 2 (port 1); `@FILE` reads the `V32_INPUT2=` line. Default: `$V32_INPUT2`. With `--input-port=1` it is an error. |
-| `--v32kbd[=PORT]` | Emulate a v32io keyboard on gamepad PORT (0-3, default 0). The program must read it every frame. |
+| `--v32kbd[=PORT]` | Emulate a v32io keyboard on gamepad PORT (0-3, default 2). The program must read it every frame. |
 | `--kbd-input=SOURCE` | Host keys: `stdin`, `fd:N`, or a FIFO/pipe/file path. Implies `--v32kbd`. |
 | `--kbd-sync` | Deliver the next key event only after the program has read the gamepad since the last one (default: the new event replaces an unread one, as the real keyboard does). |
-| `--v32mouse[=PORT]` | Emulate a v32io mouse on gamepad PORT (0-3, default 1); drive it with the `mouse` command. |
-| `--tty` | Full-screen interactive mode: the text console on this terminal, keys to a v32kbd (port 0 unless `--v32kbd=N`), implies `-r`. Ctrl-] = debugger prompt, `continue` returns. Needs a terminal on stdin and stdout. |
+| `--v32mouse[=PORT]` | Emulate a v32io mouse on gamepad PORT (0-3, default 3); drive it with the `mouse` command. |
+| `--tty` | Full-screen interactive mode: the text console on this terminal, keys to a v32kbd (port 2 unless `--v32kbd=N`), implies `-r`. Ctrl-] = debugger prompt, `continue` returns. Needs a terminal on stdin and stdout. |
 
 Gamepad, keyboard and mouse can also be driven from the prompt (`gamepad`, `kbd`, `mouse`). README "The v32io Keyboard",
 "The v32io Mouse", "Scripted gamepad (--input)".

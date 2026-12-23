@@ -26,5 +26,6 @@ int         v32dbg_stopped   (void);
 int         v32dbg_run_frame (void);              // to the end of the frame, or to a stop within it
 void        v32dbg_command   (const char *line);  // while stopped. An empty line repeats the last step
 void        v32dbg_stop      (void);              // stop at the next instruction
+const char *v32dbg_where    (void);              // while stopped: "main.c:12 in main", or "" if no source is known
 const char *v32dbg_output    (size_t *length);    // text since the last call, for the user
 #endif

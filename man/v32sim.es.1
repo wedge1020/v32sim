@@ -372,7 +372,7 @@ Lo mismo para el mando 2 (puerto 1); por defecto
 .BR \-\-v32kbd [ =\fIPUERTO\fP ]
 Emula un teclado v32io en el puerto de mando
 .I PUERTO
-(de 0 a 3, por defecto 0).
+(de 0 a 3, por defecto 2).
 .TP
 .BI \-\-kbd\-input= ORIGEN
 Origen de las teclas del anfitri\('on:
@@ -390,12 +390,12 @@ sin leer, como hace el teclado real).
 .BR \-\-v32mouse [ =\fIPUERTO\fP ]
 Emula un rat\('on v32io en el puerto de mando
 .I PUERTO
-(de 0 a 3, por defecto 1); se maneja con la orden
+(de 0 a 3, por defecto 3); se maneja con la orden
 .BR mouse .
 .TP
 .B \-\-tty
 Modo interactivo a pantalla completa: la consola de texto en este terminal y
-las teclas a un v32kbd (puerto 0 salvo
+las teclas a un v32kbd (puerto 2 salvo
 .BR \-\-v32kbd=\fIN\fP ).
 Implica
 .BR \-r .

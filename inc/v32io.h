@@ -55,6 +55,10 @@
 #define  V32KEY_PAGE_LOW         31       // codepage prefix: BIOS characters 0-127
 #define  V32KEY_DELETE           127
 
+// where the devices go unless told otherwise, in all v32 programs: the third and the fourth gamepad
+#define  V32KBD_PORT              2
+#define  V32MOUSE_PORT            3
+
 #define  V32KBD_MAX_EVENTS       256      // events waiting to be delivered
 #define  V32KBD_ATTENTION        0x1D     // Ctrl-]: back to the debugger prompt
 #define  V32KBD_SPEED            0x1C     // Ctrl-\: --tty only: real time <-> as fast as possible (frame_us 0)
