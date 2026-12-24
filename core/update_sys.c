@@ -1,6 +1,6 @@
 #include "defines.h"
 
-#define CYCLES_PER_FRAME V32_CYCLES_PER_FRAME            // 250k cycles: 15 MHz at 60 frames per second
+uint32_t  cycles_per_frame = V32_CYCLES_PER_FRAME;       // 250k cycles: 15 MHz at 60 frames per second. More of them: v32_set_frame_cycles()
 
 //
 // Limits (see --max-frames): with a frame limit the console halts when that many frames have
@@ -41,7 +41,7 @@ void cycle_begin(void) {
 void update_cycle(void) {
     uint32_t cycles = (uint32_t) *cyclecounter();
 
-    if ((waitflag == TRUE) || (cycles >= CYCLES_PER_FRAME)) {
+    if ((waitflag == TRUE) || (cycles >= cycles_per_frame)) {
         update_frame();
     }
 }

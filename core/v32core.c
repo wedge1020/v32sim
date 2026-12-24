@@ -101,6 +101,8 @@ void v32_fix_random(int yes, uint32_t seed)
     if (yes && on) SYSPORTSET(RNG_CurrentValue, (int32_t)rng_seed);
 }
 void v32_set_host_math(int yes) { v32_host_math = yes; }
+void v32_set_frame_cycles(int n) { cycles_per_frame = n < 1 ? V32_MAXCYC : (uint32_t)n; }
+int  v32_frame_cycles(void)      { return (int)cycles_per_frame; }
 
 // ---- power ----
 
@@ -185,16 +187,16 @@ static int run(int limit)
     if (how == CPU_NEEDS_CART) return V32_NEEDS_CART;
     if (how == CPU_HLT) { v32core_halted = 1; return V32_HALTED; }
     if (how == CPU_WAIT) waitflag = TRUE;
-    if (how != CPU_MORE || v32hw_cpu.cyc >= V32_MAXCYC) end_frame();
+    if (how != CPU_MORE || v32hw_cpu.cyc >= (int)cycles_per_frame) end_frame();
     return V32_RAN;
 }
 
-int v32_run_frame(void) { return run(V32_MAXCYC); }
+int v32_run_frame(void) { return run((int)cycles_per_frame); }
 
 int v32_step(int n)
 {
     int limit = v32hw_cpu.cyc + n;
-    return run(limit < V32_MAXCYC ? limit : V32_MAXCYC);
+    return run(limit < (int)cycles_per_frame ? limit : (int)cycles_per_frame);
 }
 
 void v32_connect(int pad, int yes) { if (on && pad >= 0 && pad < V32_NUM_GAMEPADS && gamepad[pad].connected != yes) gamepad_connect(pad, yes); }

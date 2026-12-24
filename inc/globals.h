@@ -185,6 +185,7 @@ extern uint8_t    fixed_clock;                 // --fixed-clock: TIM ports start
 extern uint32_t   fixed_year, fixed_day, fixed_secs;
 extern uint8_t    rng_seed_set;                // --seed: RNG_CurrentValue generator seeded at startup
 extern uint32_t   rng_seed;
+extern uint32_t   cycles_per_frame;            // V32_CYCLES_PER_FRAME, unless a host program gives the console more
 extern uint8_t    rng_fixed;                   // --fixed-rng: seeds written by the program become rng_seed
 extern uint32_t   frames_run;
 extern int8_t    *profile_out;                 // --profile-out=FILE: per-address execution counts

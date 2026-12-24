@@ -66,4 +66,9 @@ void v32_fix_random(int yes, uint32_t seed);
 // Float instructions and rotated drawing give the same bits on every machine. 1: leave them to this
 // machine's C library and CPU instead, as the stock ConsoleLogic does.
 void v32_set_host_math(int yes);
+
+// Instructions per frame: V32_MAXCYC on the console, and here until told otherwise. More of them make a faster console than there is;
+// frames, sound and the GPU's limit stay as they are. At any time; 0: V32_MAXCYC again.
+void v32_set_frame_cycles(int n);
+int  v32_frame_cycles(void);
 #endif

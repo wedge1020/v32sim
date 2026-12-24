@@ -134,9 +134,9 @@ void  turbo_spin_observe (void)
                 uint32_t  now     = (uint32_t) *cycles;
                 uint32_t  period  = now - snap.cycles;
 
-                if ((period > 0) && (now < V32_CYCLES_PER_FRAME - 1))
+                if ((period > 0) && (now < cycles_per_frame - 1))
                 {
-                    uint32_t  k  = (V32_CYCLES_PER_FRAME - 1 - now) / period;
+                    uint32_t  k  = (cycles_per_frame - 1 - now) / period;
 
                     if (k > 0)
                     {

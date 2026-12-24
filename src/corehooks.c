@@ -35,7 +35,7 @@ void  profile_frame (void)
     v32dbg_note_stats ();
 #endif
     if ((profileflag == TRUE) && (csub != NULL)) {
-        csub->CYCLES = csub->CYCLES + (V32_CYCLES_PER_FRAME - csub->COUNT);
+        csub->CYCLES = csub->CYCLES + (cycles_per_frame - csub->COUNT);
         csub->FRAMES = csub->CYCLES / V32_CYCLES_PER_FRAME;
     }
 }

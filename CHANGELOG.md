@@ -2,6 +2,7 @@
 
 ## 20261224-dev
 - **`v32core.h`: the memory card can be changed while the console runs.** `v32_change_card(path)`, or NULL to take it out: what the program wrote is saved, `MEM_Connected` says what there is, and nothing starts again. As `unload memc` and `load memc:FILE` have done in v32sim itself. For v32emu's menu.
+- **`v32core.h`: `v32_set_frame_cycles(n)`**: instructions per frame other than the console's 250000, for v32emu's turbo. v32sim itself always has 250000; its `--turbo` is something else, a faster way to the same result.
 
 ## 20261223-dev, fifth build
 - **`v32core.h`: a cartridge that arrives late.** After `v32_expect_cart(1)` the BIOS starts without the cartridge; the first time it looks for it (a `CAR_` port, cartridge memory, a cartridge texture or sound), `v32_run_frame()` returns `V32_NEEDS_CART` and nothing moves until `v32_cart_arrived()`. The program sees no difference: HULLABAHUE and QASIRA give the same RAM, pictures, sound and frame statistics as with the cartridge in from the start. For web pages, which can play the BIOS during a download. v32sim itself does not use it and behaves as before.
