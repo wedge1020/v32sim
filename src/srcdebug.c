@@ -295,7 +295,7 @@ static uint32_t  func_start (ssize_t i)
 
 static const char  *base_of (const char *path)
 {
-    const char  *s  = strrchr (path, '/');
+    const char  *s  = v32_last_slash (path);
 
     return ((s == NULL) ? path : s + 1);
 }
@@ -310,15 +310,15 @@ static int  file_matches (const char *entry, const char *want)
     {
         return (TRUE);
     }
-    if ((le > lw) && (0 == strcmp (entry + le - lw, want)) && (entry[le - lw - 1] == '/'))
+    if ((le > lw) && (0 == strcmp (entry + le - lw, want)) && ((entry[le - lw - 1] == '/') || (entry[le - lw - 1] == '\\')))
     {
         return (TRUE);
     }
-    if ((lw > le) && (0 == strcmp (want + lw - le, entry)) && (want[lw - le - 1] == '/'))
+    if ((lw > le) && (0 == strcmp (want + lw - le, entry)) && ((want[lw - le - 1] == '/') || (want[lw - le - 1] == '\\')))
     {
         return (TRUE);
     }
-    return ((strchr (want, '/') == NULL) && (0 == strcmp (base_of (entry), want)));
+    return ((v32_last_slash (want) == NULL) && (0 == strcmp (base_of (entry), want)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////

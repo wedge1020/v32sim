@@ -301,7 +301,7 @@ static char  last_opened[2048 + 512 + 64] = "";            // the path open_besi
 static FILE  *open_beside (const char *cart, const char *stem_suffix, const char *plain)
 {
     char   path[2048 + 512 + 64], dir[2048], stem[512];
-    const char *slash = strrchr (cart, '/'), *dot;
+    const char *slash = v32_last_slash (cart), *dot;
     FILE  *f;
 
     snprintf (dir, sizeof dir, "%.*s", (int) (slash ? slash - cart + 1 : 0), cart);
@@ -877,7 +877,7 @@ static void  write_files (void)
         f = v32_fopen_out (path, "w");
         if (f != NULL)
         {
-            const char *slash = strrchr ((char *) cartfile, '/');
+            const char *slash = v32_last_slash ((char *) cartfile);
 
             fprintf (f, "# V32TRACE-traps 2 cart=%s fnv1a=%08X restarts=%u", slash ? slash + 1 : (char *) cartfile, cart_hash, restarts);
             if (continues)  fprintf (f, " continues=%u", continues);   // only with --v32trace-continue: additive field
@@ -929,7 +929,7 @@ static void  write_files (void)
             uint64_t *sum = NULL;
             uint32_t *keys = NULL;
             int       nk = 0, capk = 0;
-            const char *slash = strrchr ((char *) cartfile, '/');
+            const char *slash = v32_last_slash ((char *) cartfile);
 
             fprintf (f, "# %s blocks that ran (bank:address in hex, instructions executed)\n# cart=%s fnv1a=%08X\n", arch,
                      slash ? slash + 1 : (char *) cartfile, cart_hash);
@@ -1413,7 +1413,7 @@ static void  write_report (void)
 {
     char        path[2048], where1[512], where2[512];
     FILE       *f;
-    const char *slash = strrchr ((char *) cartfile, '/');
+    const char *slash = v32_last_slash ((char *) cartfile);
     char        title[65] = "";
     int32_t     cf = (cartframe < 0) ? 0 : nvfr;    // cart frames recorded
     int         i, k, nblocks = 0;
@@ -1438,7 +1438,7 @@ static void  write_report (void)
     fprintf (f, "cart: file=\"%s\" title=\"%s\" words=%u fnv1a=%08X\n", slash ? slash + 1 : (char *) cartfile, title, cart_words, cart_hash);
     fprintf (f, "arch: %s\n", arch);
     {
-        const char *b = (biosfile != NULL) ? strrchr ((char *) biosfile, '/') : NULL;
+        const char *b = (biosfile != NULL) ? v32_last_slash ((char *) biosfile) : NULL;
 
         fprintf (f, "bios: %s\n", (biosfile == NULL) ? "(default)" : (b ? b + 1 : (char *) biosfile));
     }

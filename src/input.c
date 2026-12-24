@@ -5,6 +5,33 @@
 #endif
 #include "command.h"
 
+#ifdef _WIN32
+// getline(), which Windows' C library does not have
+static ssize_t  getline (char **line, size_t *cap, FILE *f)
+{
+    size_t  n  = 0;
+    int     c  = 0;
+
+    while ((c = fgetc (f)) != EOF)
+    {
+        if ((*line == NULL) || (n + 2 > *cap))
+        {
+            size_t  room  = (*cap < 128) ? 256 : *cap * 2;
+            char   *more  = realloc (*line, room);
+
+            if (more == NULL)  return (-1);
+            *line  = more;
+            *cap   = room;
+        }
+        (*line)[n++]  = (char) c;
+        if (c == '\n')  break;
+    }
+    if (n == 0)  return (-1);
+    (*line)[n]  = '\0';
+    return ((ssize_t) n);
+}
+#endif
+
 #ifdef V32_NO_READLINE
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -336,7 +363,7 @@ FILE  *open_search_file (const char *datafile, const char *suffix, char *found, 
 
     found[0]  = '\0';
 
-    slash  = strrchr (datafile, '/');
+    slash  = v32_last_slash (datafile);
     if (slash != NULL)
     {
         snprintf (dir, sizeof (dir), "%.*s", (int) (slash - datafile), datafile);
@@ -428,7 +455,7 @@ static char  *next_field (char **cursor)
 
 static const char  *base_of (const char *path)
 {
-    const char  *slash  = strrchr (path, '/');
+    const char  *slash  = v32_last_slash (path);
 
     return ((slash == NULL) ? path : slash + 1);
 }
@@ -577,7 +604,7 @@ uint32_t  load_labels (uint8_t *datafile, uint8_t  page, uint8_t  flag)
         for (k = 0; k < 2; k = k + 1)
         {
             snprintf (root, sizeof (root), "%s", from[k]);
-            slash  = strrchr (root, '/');
+            slash  = v32_last_slash (root);
             if (slash == NULL)
             {
                 continue;

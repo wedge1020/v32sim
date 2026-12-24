@@ -1,6 +1,6 @@
 #ifdef V32_DEBUGLIB
+#include <setjmp.h>                               // first: see core/v32core.c
 #include "defines.h"
-#include <setjmp.h>
 #include "devhost.h"
 #include "cpu.h"
 #include "v32debug.h"
@@ -191,9 +191,8 @@ int  v32dbg_enter (void)
     if (!ready)
     {
         ready        = 1;
-        out          = tmpfile ();
-        nowhere      = fopen ("/dev/null", "w");
-        if (nowhere == NULL)  nowhere  = fopen ("NUL", "w");
+        out          = v32_tmpfile ();
+        nowhere      = fopen (V32_NOWHERE, "w");
         modeflag     = FLAG_ASM;
         seek_word    = watch_word  = 0xFFFFFFFF;
         action       = INPUT_INIT;

@@ -13,7 +13,9 @@
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 #include "defines.h"
+#ifndef _WIN32
 #include <regex.h>
+#endif
 #include "globals.h"
 #include "ioports.h"
 #include "vtex.h"
@@ -841,8 +843,23 @@ char *gpu_console_snapshot (void)
 // match from the start of a row, one that ends with '$' up to its end (so "A:\>$" is a
 // row that ends with the DOS prompt and "^Ready" a row that starts with Ready). Nothing
 // else is special: '.', '*', '[', '\\' and so on are plain characters. A pattern that
-// starts with "regex:" is a POSIX extended regular expression (regcomp) tried on each row.
+// starts with "regex:" is a POSIX extended regular expression (regcomp) tried on each row;
+// a native Windows build (v32emu; not v32sim, which is built with MSYS2's POSIX layer) has none.
 //
+#ifdef _WIN32
+static int  console_regex_match (const char *re, char **text, int first, int used)
+{
+    static int  told  = FALSE;
+
+    (void) text;
+    if ((told == FALSE) && (first <= used))
+    {
+        told  = TRUE;
+        fprintf (stderr, "[ERROR] \"%s\": no regular expressions in the Windows build\n", re);
+    }
+    return (FALSE);
+}
+#else
 static int  console_regex_match (const char *re, char **text, int first, int used)
 {
     static char  bad[512]  = "";
@@ -870,6 +887,7 @@ static int  console_regex_match (const char *re, char **text, int first, int use
     regfree (&rx);
     return (found);
 }
+#endif
 
 //
 int  gpu_console_match (const char *pattern, uint32_t lastrows)

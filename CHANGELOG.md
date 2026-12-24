@@ -1,6 +1,8 @@
 # Changelog
 
 ## 20261224-dev
+- **The libraries of `make core` build for Windows** (`x86_64-w64-mingw32-gcc`, MSYS2's UCRT64 and CLANGARM64) and give the same results there as on Linux: v32emu's Windows program is made of them. The memory card is read and written with functions of its own there (`core/memc.c`), in binary mode; the debugger's output goes to a file in the user's temporary folder; a `regex:` pattern of `until console` says that the Windows build has none. v32sim itself is still built with MSYS2's POSIX layer.
+- **Paths with backslashes**: the debugger finds sources and `.debug` files named with `\`, as programs built on Windows have them (`inc/portable.h: v32_last_slash`).
 - **`v32core.h`: the memory card can be changed while the console runs.** `v32_change_card(path)`, or NULL to take it out: what the program wrote is saved, `MEM_Connected` says what there is, and nothing starts again. As `unload memc` and `load memc:FILE` have done in v32sim itself. For v32emu's menu.
 - **`v32core.h`: `v32_set_frame_cycles(n)`**: instructions per frame other than the console's 250000, for v32emu's turbo. v32sim itself always has 250000; its `--turbo` is something else, a faster way to the same result.
 

@@ -25,6 +25,15 @@
 #define v32_mkdir1(d)  mkdir ((d), 0777)
 #endif
 
+// strrchr (path, '/'), for paths of Windows as well: typed there, or in the .debug files of a program built there
+static inline char  *v32_last_slash (const char *path)
+{
+    const char  *a  = strrchr (path, '/');
+    const char  *b  = strrchr (path, '\\');
+
+    return ((char *) (((b != NULL) && ((a == NULL) || (b > a))) ? b : a));
+}
+
 static inline int  v32_mkparents (const char *path)
 {
     char    *dir;
@@ -69,6 +78,23 @@ static inline int  v32_mkparents (const char *path)
     free (dir);
     return (rc);
 }
+
+// v32_tmpfile: tmpfile () in the user's folder for such files. Windows' own may want to make it in the root of the drive,
+// where only an administrator can
+#ifdef _WIN32
+#define V32_NOWHERE  "NUL"
+static inline FILE  *v32_tmpfile (void)
+{
+    char  *name  = _tempnam (NULL, "v32");
+    FILE  *f     = (name != NULL) ? fopen (name, "w+bTD") : NULL;       // D: gone when it is closed
+
+    free (name);
+    return (f);
+}
+#else
+#define V32_NOWHERE  "/dev/null"
+static inline FILE  *v32_tmpfile (void)  { return (tmpfile ()); }
+#endif
 
 // 1 when the file at PATH exists and starts with a Vircon32 signature (see v32_fopen_out)
 static inline int  v32_is_vircon_file (const char *path)

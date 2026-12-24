@@ -1,6 +1,6 @@
 // The console as a library: images, power, frames, looking inside. See v32core.h.
+#include <setjmp.h>                                      // first: the names in defines.h get in the way of the one for Windows
 #include "defines.h"
-#include <setjmp.h>
 #include <stdarg.h>
 #include "cpu.h"
 

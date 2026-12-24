@@ -4,6 +4,26 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <time.h>
+#ifdef _WIN32
+#include <io.h>
+#endif
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
+
+// Windows' C library has neither pread () nor pwrite () (an embedding program may bring its own as macros)
+#if defined (_WIN32) && !defined (pread)
+static ssize_t  memc_pread (int fd, void *buf, size_t n, off_t at)
+{
+    return ((_lseeki64 (fd, at, SEEK_SET) == at) ? (ssize_t) _read (fd, buf, (unsigned) n) : -1);
+}
+static ssize_t  memc_pwrite (int fd, const void *buf, size_t n, off_t at)
+{
+    return ((_lseeki64 (fd, at, SEEK_SET) == at) ? (ssize_t) _write (fd, buf, (unsigned) n) : -1);
+}
+#define  pread           memc_pread
+#define  pwrite          memc_pwrite
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -321,11 +341,11 @@ void  memc_attach (const char *path)
     memset (mc.host_beat,  0, sizeof (mc.host_beat));
     memset (mc.host_still, 0, sizeof (mc.host_still));
 
-    mc.fd        = open (mc.path, O_RDWR);
+    mc.fd        = open (mc.path, O_RDWR | O_BINARY);
     mc.writable  = (mc.fd >= 0);
     if (mc.fd < 0)
     {
-        mc.fd    = open (mc.path, O_RDONLY);
+        mc.fd    = open (mc.path, O_RDONLY | O_BINARY);
         if (mc.fd >= 0)
         {
             v32_message ("[WARNING:MEMC] '%s' is read-only: changes will not be saved\n", mc.path);

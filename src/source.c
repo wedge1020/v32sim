@@ -87,9 +87,9 @@ static FILE  *open_source (const char *name)
     }
 #ifdef V32_DEBUGLIB
     // a web page has the files without their folders
-    if ((fptr == NULL) && (strrchr (name, '/') != NULL))
+    if ((fptr == NULL) && (v32_last_slash (name) != NULL))
     {
-        return (open_source (strrchr (name, '/') + 1));
+        return (open_source (v32_last_slash (name) + 1));
     }
 #endif
     return (fptr);
@@ -196,7 +196,7 @@ const char  *source_line (const char *name, uint32_t line)
 
 static const char  *base_name (const char *path)
 {
-    const char  *slash  = strrchr (path, '/');
+    const char  *slash  = v32_last_slash (path);
 
     return ((slash == NULL) ? path : slash + 1);
 }
