@@ -21,7 +21,8 @@ enum { V32_LEFT, V32_RIGHT, V32_UP, V32_DOWN, V32_START, V32_A, V32_B, V32_X, V3
 // All of these return 0, or nonzero with v32_error() set. A name is for messages and V32TRACE.
 int  v32_load_bios(const char *name, const void *data, size_t size);
 int  v32_load_cart(const char *name, const void *data, size_t size);     // data NULL: no cartridge
-int  v32_set_card(const char *path);                    // a memory card file; NULL: no card
+int  v32_set_card(const char *path);                    // a memory card file, from power-on; NULL: no card
+int  v32_change_card(const char *path);                 // the same while the console runs: out with one, in with the other
 int  v32_power_on(void);                                // from nothing, with the images set above
 void v32_power_off(void);
 const char *v32_error(void);

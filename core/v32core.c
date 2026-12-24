@@ -71,6 +71,22 @@ int v32_set_card(const char *path)
     strcpy(card, path ? path : "");
     return 0;
 }
+// A program sees it in MEM_Connected. What it wrote is in the old card's file. If the new one is no card, there is none
+int v32_change_card(const char *path)
+{
+    if (v32_set_card(path)) return 1;
+    if (!on) return 0;
+    message[0] = 0;
+    trapped = 1;
+    if (setjmp(trap)) { trapped = 0; card[0] = 0; return 1; }
+    if (memory[V32_PAGE_MEMC].data) unload_memory(V32_PAGE_MEMC);
+    memcfile = card[0] ? (int8_t *)card : NULL;
+    int ok = !memcfile || load_memory(V32_PAGE_MEMC, memcfile);
+    trapped = 0;
+    if (!ok) { card[0] = 0; memcfile = NULL; return 1; }
+    memc_power_on();
+    return 0;
+}
 
 void v32_set_clock(int year, int day, int seconds)
 {
