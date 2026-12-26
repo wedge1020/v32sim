@@ -294,13 +294,13 @@ else
 MANPAGE   = man/$(TARGET).1
 endif
 
-install: $(BIN)
+install: $(BIN) $(BINDIR)/v32pack
 	@if [ -d ~/bin/bin.$(ARCH) ]; then \
 		echo "Installing $(TARGET) to ~/bin/bin.$(ARCH)/"; \
-		install -m 755 $(BIN) ~/bin/bin.$(ARCH)/$(TARGET); \
+		install -m 755 $(BIN) $(BINDIR)/v32pack ~/bin/bin.$(ARCH)/; \
 	else \
 		echo "Installing $(TARGET) to ~/bin/"; \
-		mkdir -p ~/bin && install -m 755 $(BIN) ~/bin/$(TARGET); \
+		mkdir -p ~/bin && install -m 755 $(BIN) $(BINDIR)/v32pack ~/bin/; \
 	fi
 	@echo "Installing the manual page to $(USRMAN)"; mkdir -p $(USRMAN) && rm -f $(USRMAN)/$(TARGET).1 && \
 		gzip -9cn $(MANPAGE) > $(USRMAN)/$(TARGET).1.gz && chmod 644 $(USRMAN)/$(TARGET).1.gz
@@ -310,11 +310,12 @@ install: $(BIN)
 		install -m 644 bios/StubBios.v32 bios/StubBios.vbin.debug $(USRLIB)/bios/
 
 uninstall:
-	rm -f ~/bin/bin.$(ARCH)/$(TARGET) ~/bin/$(TARGET) $(USRMAN)/$(TARGET).1 $(USRMAN)/$(TARGET).1.gz; rm -rf $(USRLIB) ~/share/v32sim
+	rm -f ~/bin/bin.$(ARCH)/$(TARGET) ~/bin/$(TARGET) ~/bin/bin.$(ARCH)/v32pack ~/bin/v32pack $(USRMAN)/$(TARGET).1 $(USRMAN)/$(TARGET).1.gz; rm -rf $(USRLIB) ~/share/v32sim
 
-sysinstall: $(BIN)
+sysinstall: $(BIN) $(BINDIR)/v32pack
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(VROOT)/v32sim $(DESTDIR)$(MANDIR)
 	install -m 755 $(BIN) $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+	install -m 755 $(BINDIR)/v32pack $(DESTDIR)$(PREFIX)/bin/v32pack
 	rm -f $(DESTDIR)$(MANDIR)/$(TARGET).1 $(DESTDIR)$(MANDIR)/$(TARGET).1.gz
 	gzip -9cn $(MANPAGE) > $(DESTDIR)$(MANDIR)/$(TARGET).1.gz
 	chmod 644 $(DESTDIR)$(MANDIR)/$(TARGET).1.gz
@@ -330,7 +331,7 @@ endif
 endif
 
 sysuninstall:
-	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET) $(DESTDIR)$(MANDIR)/$(TARGET).1 $(DESTDIR)$(MANDIR)/$(TARGET).1.gz; rm -rf $(DESTDIR)$(VROOT)/v32sim $(DESTDIR)$(PREFIX)/share/v32sim
+	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET) $(DESTDIR)$(PREFIX)/bin/v32pack $(DESTDIR)$(MANDIR)/$(TARGET).1 $(DESTDIR)$(MANDIR)/$(TARGET).1.gz; rm -rf $(DESTDIR)$(VROOT)/v32sim $(DESTDIR)$(PREFIX)/share/v32sim
 
 # the archive carries the date of the version: ../v32sim-project-YYYYMMDD.zip; it holds everything in the project directory
 # (src, inc, docs, man, tools, tests, ..., and the dotfiles `*` would skip: .github, .gitignore, .gitattributes)
@@ -353,11 +354,12 @@ DIST_OS   ?= $(shell uname -s | tr 'A-Z' 'a-z' | sed 's/^darwin$$/macos/')
 DIST_ARCH ?= $(shell uname -m | sed 's/^aarch64$$/arm64/;s/^amd64$$/x86_64/')
 DISTZIP    = $(TARGET)-$(VERSION_STRING)-$(DIST_OS)-$(DIST_ARCH).zip
 
-dist: $(BIN)
+dist: $(BIN) $(BINDIR)/v32pack
 	@test -n "$(VERSION_STRING)" || { echo "dist: no VERSION in inc/version.h"; exit 1; }
 	rm -rf dist $(DISTZIP)
 	mkdir -p dist/docs/$(TARGET)/docs dist/tools
 	cp $(BIN) dist/$(TARGET)
+	cp $(BINDIR)/v32pack dist/v32pack
 	cp bios/StubBios.v32 bios/StubBios.vbin.debug dist/
 	cp README*.md dist/docs/$(TARGET)/
 	if [ -f LICENSE ]; then cp LICENSE dist/; fi
