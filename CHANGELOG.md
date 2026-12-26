@@ -1,5 +1,10 @@
 # Changelog
 
+## 20261226-dev
+- **Compressed cartridges and BIOSes (format 1.1), a trial**: `docs/PACKED-ROM.md`. `core/pack.c` expands them when they are put in, for v32sim and everything that uses `core/`; what comes after that is unchanged. A deliberate difference from the console, which refuses them. A file that only claims revision 1 is refused as before.
+- **New: `bin/v32pack`** (`make`): `pack`, `unpack`, `list`. Lossless (deflate, and a small codec for sounds); with `--lossy=qoa` or `--lossy=vorbis[:Q]` long sounds become far smaller. Vorbis needs `ffmpeg` to pack, not to play.
+- New in the tree, public domain and MIT: `core/stb/stb_vorbis.c`, `tools/qoa/qoa.h`. New test: `tests/run_pack_tests.sh`, in `make test`.
+
 ## 20261224-dev
 - **The libraries of `make core` build for Windows** (`x86_64-w64-mingw32-gcc`, MSYS2's UCRT64 and CLANGARM64) and give the same results there as on Linux: v32emu's Windows program is made of them. The memory card is read and written with functions of its own there (`core/memc.c`), in binary mode; the debugger's output goes to a file in the user's temporary folder; a `regex:` pattern of `until console` says that the Windows build has none. v32sim itself is still built with MSYS2's POSIX layer.
 - **Paths with backslashes**: the debugger finds sources and `.debug` files named with `\`, as programs built on Windows have them (`inc/portable.h: v32_last_slash`).

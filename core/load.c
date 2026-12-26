@@ -1,4 +1,5 @@
 #include "defines.h"
+#include "v32pack.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -280,6 +281,21 @@ uint8_t  load_image (uint32_t  page, const char *name, const uint8_t *data, size
     if (page == V32_PAGE_MEMC)
     {
         return (load_card (name, data, size));
+    }
+    if (v32pack_is (data, size))        // a compressed one: from here on, the ROM it was made from
+    {
+        const char *why       = NULL;
+        size_t      whole     = 0;
+        uint8_t    *expanded  = v32pack_expand (data, size, &whole, &why);
+        uint8_t     result    = FALSE;
+
+        if (expanded == NULL)
+        {
+            return (rom_fail (name, (page == V32_PAGE_BIOS) ? "BIOS" : "cartridge", why));
+        }
+        result  = load_image (page, name, expanded, whole);
+        free (expanded);
+        return (result);
     }
     if (rom_check (data, size, name, page, &words, &ntex, &nsnd, &texwords) == FALSE)
     {

@@ -507,3 +507,7 @@ v32sim needs no change for these: its per-texture region tables are allocated ze
 when a ROM is loaded, it has no console-reset command that could leave stale regions
 behind (if one is added, it must clear all six region fields, `MinY` included), and
 `play_channel (channel_t *c)` in `spu.c` already uses the channel it is given.
+
+## Compressed cartridges (deliberate)
+
+The console refuses every ROM of Vircon32 revision 1 or later. v32sim accepts those marked as compressed by `v32pack` (`docs/PACKED-ROM.md`), and refuses the others as the console does.

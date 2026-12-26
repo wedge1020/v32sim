@@ -102,7 +102,11 @@ BIN     = $(BINDIR)/$(TARGET)
 #
 ####################################################################################
 
-all: $(BIN)
+all: $(BIN) $(BINDIR)/v32pack
+
+# compresses cartridges, and gives them back (docs/PACKED-ROM.md); needs only the C library
+$(BINDIR)/v32pack: tools/v32pack.c $(COREDIR)/pack.c $(COREDIR)/vorbis.c $(COREDIR)/v32pack.h $(INCDIR)/version.h | $(BINDIR)
+	$(CC) -Wall --std=gnu18 -funsigned-char $(OPT) -I$(INCDIR) -I$(COREDIR) -ffp-contract=off -Itools tools/v32pack.c $(COREDIR)/pack.c $(COREDIR)/vorbis.c -o $@ -lm
 
 $(BIN): $(OBJ) | $(BINDIR)
 	$(CC) $(CFLAGS) $(INC) $(OBJ) -o $@ $(LIBS)
@@ -217,8 +221,8 @@ check: $(BIN)
 # PATH only when no timeout is found. make test TESTSH=/path/to/bash picks another bash.
 TESTSH ?= bash
 TESTENV = if ! command -v timeout >/dev/null 2>&1; then PATH="$(CURDIR)/tests/shim:$$PATH"; export PATH; fi
-test: $(BIN)
-	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32trace_continue v32dev_server_tests tty_speed_tests; do \
+test: $(BIN) $(BINDIR)/v32pack
+	@$(TESTENV); set -e; for t in kbd_sync_tests cli_tests stubbios_tests present_tests v32trace_clock v32trace_continue v32dev_server_tests tty_speed_tests pack_tests; do \
 	    echo "$(TESTSH) tests/run_$$t.sh"; $(TESTSH) tests/run_$$t.sh; done
 
 # tests of the consolidated tools (needs V32TC, V32BIOS; ORACLE for the comparisons with the stock console logic)
@@ -334,7 +338,7 @@ ARCHIVE = ../v32sim-project-$(shell echo $(VERSION_STRING) | cut -c1-8).zip
 
 archive: clean
 	@rm -f $(ARCHIVE)
-	@zip -r $(ARCHIVE) * $(wildcard .github .gitignore .gitattributes) -x '*.zip' '*.patch' 'obj/*' 'bin/v32sim' 'dist/*' 'tools/oracle/bin/*'
+	@zip -r $(ARCHIVE) * $(wildcard .github .gitignore .gitattributes) -x '*.zip' '*.patch' 'obj/*' 'bin/v32sim' 'bin/v32pack' 'dist/*' 'tools/oracle/bin/*'
 
 # make dist [DIST_OS=linux DIST_ARCH=x86_64]: a release zip, v32sim-<version>-<os>-<arch>.zip, laid out for unpacking into
 # <Program Files>/Vircon32/v32tools (or /usr/local/Vircon32/v32tools), like the other v32 tools:
@@ -367,7 +371,7 @@ dist: $(BIN)
 
 clean:
 	@rm -vf .*.sw[op] *.save* *~ errors *.patch *.zip ../v32sim-project.zip ../v32sim-project-[0-9]*.zip
-	@rm -vf $(DEPS) $(GENSRC) $(GENHDR) $(BINDIR)/$(TARGET)
+	@rm -vf $(DEPS) $(GENSRC) $(GENHDR) $(BINDIR)/$(TARGET) $(BINDIR)/v32pack
 	@rm -rf $(OBJDIR) dist
 
 .PHONY: all core debug asan gen oracle check test test-harness version dist install uninstall sysinstall sysuninstall clean archive
