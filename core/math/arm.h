@@ -7,5 +7,6 @@
 #define powf v32m_powf
 #define WANT_ERRNO 0
 #define WANT_ERRNO_UFLOW 0
+#define HAVE_FAST_ROUND 0               // or math_config.h turns TOINT_INTRINSICS on for 64-bit ARM
 #define TOINT_INTRINSICS 0
 #define USE_GLIBC_ABI 0

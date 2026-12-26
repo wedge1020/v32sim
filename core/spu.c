@@ -559,6 +559,14 @@ static void  spu_new_frame_impl (void)
 #define  SPW(v)   do { if (state_wr32 (f, (uint32_t) (v)) != 0) return (-1); } while (0)
 #define  SPR(v)   do { if (state_rd32 (f, &(v)) != 0) return (-1); } while (0)
 
+static uint32_t  float_word (float v)
+{
+    uint32_t  w  = 0;
+
+    memcpy (&w, &v, sizeof (w));
+    return (w);
+}
+
 int  spu_save (FILE *f)
 {
     int       i  = 0;
@@ -572,8 +580,8 @@ int  spu_save (FILE *f)
         memcpy (&p, &channels[i].position, sizeof (p));
         SPW (channels[i].state);
         SPW (channels[i].sound);
-        SPW (*(uint32_t *) &channels[i].volume);
-        SPW (*(uint32_t *) &channels[i].speed);
+        SPW (float_word (channels[i].volume));
+        SPW (float_word (channels[i].speed));
         SPW (channels[i].loop);
         SPW ((uint32_t) p);
         SPW ((uint32_t) (p >> 32));

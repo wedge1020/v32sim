@@ -1623,7 +1623,6 @@ uint8_t  decode_check (uint32_t  instruction,
     uint32_t  src           = (instruction & SRCREG_MASK) >> SRCREGSHIFT;
     uint8_t   addr          = (instruction & MOVADR_MASK) >> MOVADRSHIFT;
     uint16_t  port          = (instruction & IOPORT_MASK);
-    uint32_t  data          = 0;
     uint8_t   result        = TRUE;
 
     ////////////////////////////////////////////////////////////////////////////////////

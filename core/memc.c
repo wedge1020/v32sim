@@ -177,6 +177,15 @@ static void  bell_reset (void)
     }
 }
 
+// a word into the card's file. If that fails the mailbox stays in the running card alone, which is said with -v
+static void  card_word (const uint8_t *word, off_t at)
+{
+    if (pwrite (mc.fd, word, 4, at) != 4)
+    {
+        DPRINTF(verbose, "[MEMC] '%s': the mailbox could not be written\n", mc.path);
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // native_format(): --v32dev-host on a card that is not a mailbox yet. Does what
@@ -235,14 +244,14 @@ static uint8_t  native_format (void)
     {
         word[0] = (uint8_t) types[chan]; word[1] = (uint8_t) (types[chan] >> 8);
         word[2] = (uint8_t) (types[chan] >> 16); word[3] = (uint8_t) (types[chan] >> 24);
-        (void) pwrite (mc.fd, word, 4, base + (off_t) (DEV_HOST_START + chan * DEV_PART_WORDS + DEV_HP_TYPE) * 4);
+        card_word (word, base + (off_t) (DEV_HOST_START + chan * DEV_PART_WORDS + DEV_HP_TYPE) * 4);
         cw_set (DEV_HOST_START + chan * DEV_PART_WORDS + DEV_HP_TYPE, types[chan]);
     }
     for (i = 0; i < 6; i = i + 1)                                        // header last
     {
         word[0] = (uint8_t) hdr[i]; word[1] = (uint8_t) (hdr[i] >> 8);
         word[2] = (uint8_t) (hdr[i] >> 16); word[3] = (uint8_t) (hdr[i] >> 24);
-        (void) pwrite (mc.fd, word, 4, base + (off_t) (DEV_REGION_START + i) * 4);
+        card_word (word, base + (off_t) (DEV_REGION_START + i) * 4);
         cw_set (DEV_REGION_START + i, hdr[i]);
     }
     DPRINTF(verbose, "[MEMC] formatted '%s' as a v32dev mailbox\n", mc.path);
@@ -426,7 +435,7 @@ uint8_t  memc_format (uint8_t force)
         cw_set (DEV_REGION_START, 0);                                    // not a mailbox any more: native_format makes it again
         if ((mc.fd >= 0) && (mc.writable == TRUE))
         {
-            (void) pwrite (mc.fd, zero, 4, base + (off_t) DEV_REGION_START * 4);
+            card_word (zero, base + (off_t) DEV_REGION_START * 4);
         }
     }
     devhost_force  = force;
