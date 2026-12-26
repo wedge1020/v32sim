@@ -8,8 +8,8 @@
 //     v32pack list   GAME.v32
 //
 // Built with core/pack.c and core/vorbis.c, which have the reading half, and nothing else: no
-// library. QOA is encoded by Dominic Szablewski's qoa.h (MIT, tools/qoa/), Vorbis by the ffmpeg
-// program. Every compressed file is expanded again and compared before it is written.
+// library. QOA is encoded by Dominic Szablewski's qoa.h (MIT, tools/qoa/), Vorbis by the
+// program ffmpeg, if it has libvorbis, or else oggenc. Every compressed file is expanded again and compared before it is written.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -418,20 +418,52 @@ static out_t  qoa (const uint8_t *in, uint32_t samples)
 static uint8_t *file_in (const char *name, size_t *size);
 static void     file_out (const char *name, const uint8_t *p, size_t size);
 
-// through two files in this folder, with names that need no quoting
-static out_t  vorbis (const uint8_t *in, uint32_t samples)
+// through two files in this folder, with names that need no quoting. Both programs use libvorbis; not every ffmpeg has it (Homebrew's
+// has not), and ffmpeg's own Vorbis encoder is no replacement
+#ifdef _WIN32
+#define  QUIET  " 2>NUL"
+#else
+#define  QUIET  " 2>/dev/null"
+#endif
+static int  encoder  = -1;                                   // 0: ffmpeg, 1: oggenc
+
+static int  vorbis_run (int which, const uint8_t *in, uint32_t samples, out_t *o, const char *quiet)
 {
-    out_t  o  = { 0 };
     char   pcm[64], ogg[64], line[400];
     snprintf (pcm, sizeof pcm, "v32pack-%d.pcm", (int) getpid ());
     snprintf (ogg, sizeof ogg, "v32pack-%d.ogg", (int) getpid ());
-    snprintf (line, sizeof line, "ffmpeg -nostdin -v error -y -f s16le -ar 44100 -ac 2 -i %s -map_metadata -1 -fflags +bitexact -flags:a +bitexact -c:a libvorbis -q:a %.2f %s", pcm, quality, ogg);
+    if (which)  snprintf (line, sizeof line, "oggenc -Q -r -B 16 -C 2 -R 44100 --raw-endianness 0 -s 0 -q %.2f -o %s %s%s", quality, ogg, pcm, quiet);
+    else        snprintf (line, sizeof line, "ffmpeg -nostdin -v error -y -f s16le -ar 44100 -ac 2 -i %s -map_metadata -1 -fflags +bitexact -flags:a +bitexact -c:a libvorbis -q:a %.2f %s%s", pcm, quality, ogg, quiet);
     file_out (pcm, in, (size_t) samples * 4);
-    int  bad  = system (line);
+    int    bad  = system (line);
+    FILE  *f    = bad ? NULL : fopen (ogg, "rb");
     remove (pcm);
-    if (bad)  { remove (ogg); fail ("ffmpeg, with libvorbis, is needed for Vorbis, and did not work", NULL); }
-    o.data  = file_in (ogg, &o.size);
+    if (f)  { fclose (f); o -> data  = file_in (ogg, &o -> size); }
     remove (ogg);
+    return (f != NULL);
+}
+
+// before any work is done: a tenth of a second of silence through each, and back
+static void  vorbis_find (void)
+{
+    static uint8_t  silence[4410 * 4], back[4410 * 4];
+    for (int i = 0; i < 2 && encoder < 0; i++)
+    {
+        out_t  o  = { 0 };
+        if (vorbis_run (i, silence, 4410, &o, QUIET) && v32pack_sound_all (V32PACK_VORBIS, o.data, o.size, back, 4410))  encoder  = i;
+        free (o.data);
+    }
+    if (encoder < 0)
+        fail ("--lossy=vorbis needs one of these programs, and neither works here:\n"
+              "    oggenc                  macOS: brew install vorbis-tools   Debian, Ubuntu: apt install vorbis-tools   OpenBSD: pkg_add vorbis-tools\n"
+              "    ffmpeg with libvorbis   (ffmpeg -encoders lists what yours has)\n"
+              "--lossy=qoa needs neither", NULL);
+}
+
+static out_t  vorbis (const uint8_t *in, uint32_t samples)
+{
+    out_t  o  = { 0 };
+    if (!vorbis_run (encoder, in, samples, &o, ""))  fail (encoder ? "oggenc did not work" : "ffmpeg did not work", NULL);
     return (o);
 }
 
@@ -528,7 +560,8 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
 static int  usage (FILE *f, int status)
 {
     fputs ("v32pack pack   ROM.v32 PACKED.v32    compress a cartridge or BIOS, without loss (format 1.1: v32sim and v32emu, not the stock emulator)\n"
-           "   --lossy=qoa | --lossy=vorbis[:Q]  long sounds too, no longer exactly the same but far smaller. Q: -1 to 10 (4); needs ffmpeg\n"
+           "   --lossy=qoa | --lossy=vorbis[:Q]  long sounds too, no longer exactly the same but far smaller. Q: -1 to 10 (4); needs oggenc, or\n"
+           "                                     ffmpeg with libvorbis\n"
            "   --from=SECONDS                    only sounds at least this long (5): short effects and waves of synthesizers stay as they are\n"
            "   --least=DECIBELS                  QOA: a sound that would come out worse than this stays as it is (20)\n"
            "v32pack unpack PACKED.v32 ROM.v32    the ROM as it was, byte for byte (lossy sounds: as they are now)\n"
@@ -577,6 +610,7 @@ int  main (int argc, char **argv)
     if (list)    { parts (in, size, argv[2], 0, NULL, 1); return (0); }
 
     if (get (in + 8) != 1 || get (in + 12) != 0)  fail ("is not of format 1.0", argv[2]);
+    if (lossy == V32PACK_VORBIS)  vorbis_find ();
     out_t  o  = { 0 };
     bytes (&o, in, 128);
     parts (in, size, argv[2], 0, &o, 1);

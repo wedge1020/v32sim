@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compressed cartridges (docs/PACKED-ROM.md): v32pack gives the same file back, v32sim runs both alike, damaged files are refused.
-#   tests/run_pack_tests.sh [CARTRIDGE...]       needs python3 and a C compiler; ffmpeg for the Vorbis part (left out without it)
+#   tests/run_pack_tests.sh [CARTRIDGE...]       needs python3 and a C compiler; oggenc or ffmpeg with libvorbis for the Vorbis part (left out without)
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd); cd "$HERE" || exit 2
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0
@@ -23,7 +23,7 @@ for c in "$W/parts.v32" bios/StubBios.v32 cart/flappy.v32 cart/hello_bitwise.v32
     $P pack "$c" "$W/p.v32" >/dev/null && $P unpack "$W/p.v32" "$W/u.v32" >/dev/null && cmp -s "$c" "$W/u.v32"; ok $? "$(basename "$c"): the same after pack and unpack"
 done
 kinds="ll qoa"; $P pack "$W/parts.v32" "$W/ll.v32" >/dev/null; $P pack --lossy=qoa --from=0.5 "$W/parts.v32" "$W/qoa.v32" | grep -q 'qoa,'; ok $? "a sound as QOA"
-if command -v ffmpeg >/dev/null; then kinds="$kinds vorbis"; (cd "$W" && "$HERE/$P" pack --lossy=vorbis --from=0.5 parts.v32 vorbis.v32 | grep -q 'vorbis$'); ok $? "a sound as Vorbis"; fi
+if (cd "$W" && "$HERE/$P" pack --lossy=vorbis parts.v32 vorbis.v32 >/dev/null 2>&1); then kinds="$kinds vorbis"; (cd "$W" && "$HERE/$P" pack --lossy=vorbis --from=0.5 parts.v32 vorbis.v32 | grep -q 'vorbis$'); ok $? "a sound as Vorbis"; fi
 $P pack bios/StubBios.v32 "$W/bios.v32" >/dev/null; $P pack cart/flappy.v32 "$W/flappy.v32" >/dev/null
 bin/v32sim -r -x -B bios/StubBios.v32 --max-frames=300 --seed=1 --audio="$W/a.wav" --frame-stats="$W/a.csv" cart/flappy.v32 </dev/null >/dev/null 2>&1; a=$?
 bin/v32sim -r -x -B "$W/bios.v32"     --max-frames=300 --seed=1 --audio="$W/b.wav" --frame-stats="$W/b.csv" "$W/flappy.v32" </dev/null >/dev/null 2>&1; b=$?

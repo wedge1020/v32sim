@@ -12,10 +12,11 @@ when it is put in, and go on with that. A program cannot find out.
 
     v32pack pack   GAME.v32 GAME-packed.v32              lossless
     v32pack pack --lossy=qoa    GAME.v32 GAME-web.v32    long sounds as QOA: a fifth of their size
-    v32pack pack --lossy=vorbis GAME.v32 GAME-web.v32    long sounds as Ogg Vorbis (needs ffmpeg): about a twelfth. --lossy=vorbis:Q, -1 to 10, for the quality (4)
+    v32pack pack --lossy=vorbis GAME.v32 GAME-web.v32    long sounds as Ogg Vorbis: about a twelfth. --lossy=vorbis:Q, -1 to 10, for the quality (4)
     v32pack unpack GAME-packed.v32 GAME.v32
     v32pack list   GAME.v32
 
+- Vorbis needs `oggenc` (package vorbis-tools, for instance `brew install vorbis-tools`) or an `ffmpeg` with libvorbis, which Homebrew's is not. Only to pack, not to play.
 - `--from=SECONDS` (5): only sounds at least this long become lossy. Effects, and the single waves that V32SYNTH plays, have to stay exact.
 - `--least=DECIBELS` (20): a sound that QOA would bring below this signal to noise ratio stays lossless. It does not apply to Vorbis, whose errors are shaped to be
   hard to hear, so that the number says little about them.
