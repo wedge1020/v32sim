@@ -24,13 +24,16 @@ when it is put in, and go on with that. A program cannot find out.
 
 ## Which method
 
-| | Sizes | Expanding, 256 MB of music (WebAssembly in Chromium, one computer) |
+| | V32Racer (270.7 MB) | ARCAVITA (239.7 MB) |
 |---|---|---|
-| lossless | V32Racer 69 %, ARCAVITA 48 %, HULLABAHUE 10 % | about 1 s |
-| QOA | V32Racer 19 %, ARCAVITA 17 % | about 1 s |
-| Vorbis | V32Racer 9 %, ARCAVITA 8 % | about 2.6 s |
+| lossless | 188.2 MB | 114.2 MB |
+| QOA | 52.7 MB | 40.7 MB |
+| Vorbis | 23.6 MB | 19.6 MB |
 
-The page or window stands still for that long when the cartridge goes in, and at every restart. Memory is what the ordinary cartridge needs, and the file's size on top.
+Program, textures and short sounds are expanded when the cartridge goes in. **Sounds of two seconds (88,200 samples) or more stay compressed**: the SPU expands about a
+tenth of a second at a time, just before it is played, also from the middle of a sound. That costs the host some hundredths of a millisecond a frame, no cycles of the
+console, and a program cannot tell. Ten seconds after a sound was last on a channel its samples are given back, so that V32Racer with Vorbis takes 90 MB of memory
+instead of 528. Only a jump far into a lossless sound takes longer (Rice blocks have to be read from the start).
 
 ## The file
 
@@ -40,8 +43,8 @@ Numbers are little endian words, as in every V32 file. The 128 byte header is th
 |---|---|
 | 3 | 1 (Vircon32 revision) |
 | 24 to 29 | where the three sections are and how large, **in this file** |
-| 30 | `PCK1`, 0x314B4350. A file of revision 1 without it is refused as before |
-| 31 | CRC-32 of the ROM as it is expanded: its format 1.0 header, then each part's header and contents. Of a Vorbis part the bytes in this file count instead of its samples |
+| 30 | `PCK2`, 0x324B4350. A file of revision 1 without it is refused as before |
+| 31 | CRC-32 of this whole file, with this word as 0. Files marked `PCK1`, from the first trial, have another checksum here, which is not looked at |
 
 Then the program, the textures and the sounds, one behind the other. Each has the header it always had (`V32-VBIN` and words, `V32-VTEX`, width and height, `V32-VSND` and
 samples: so the expanded size is known), and then: method, number of bytes, the bytes, zeros up to a multiple of 4.
@@ -73,5 +76,7 @@ low K bits. K is 20 at most.
 
 ## In other programs
 
-`core/pack.c` and `core/v32pack.h` need only the C library: `v32pack_expand()`. For Vorbis add `core/vorbis.c` and `core/stb/`, or your own `v32pack_unvorbis()`.
-Tests: `tests/run_pack_tests.sh`.
+`core/pack.c`, `core/vorbis.c`, `core/v32pack.h` and `core/stb/` need only the C library. `v32pack_expand()` gives the ordinary ROM, `v32pack_expand_most()` leaves the long
+sounds, which `v32pack_open()` and `v32pack_read()` give block by block. Tests: `tests/run_pack_tests.sh`.
+
+A cartridge is compressed last, once it is a finished `.v32`: compilers, assemblers, converters and `packrom` need not know of it.

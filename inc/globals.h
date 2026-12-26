@@ -299,6 +299,7 @@ const int16_t *spu_frame_samples (void);        // the 735 stereo samples of the
 extern int8_t    *audio_out;                                             // audio.c: --audio=FILE
 void      audio_open     (void);
 void      spu_sound_load (int32_t, uint32_t, uint32_t *);
+void      spu_sound_late (int32_t, uint32_t, uint32_t, const uint8_t *, size_t);
 void      spu_cart_insert (uint32_t);
 void      spu_cart_remove (void);
 void      memc_save      (void);

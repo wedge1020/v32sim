@@ -15,6 +15,7 @@
 #include "defines.h"
 #include "globals.h"
 #include "ioports.h"
+#include "v32pack.h"
 #include <math.h>
 
 #define  SPU_MAX_SOUNDS          1024
@@ -28,6 +29,14 @@ typedef struct
     int32_t   loop;                  // PlayWithLoop
     int32_t   loopstart;
     int32_t   loopend;
+
+    // a sound of a compressed cartridge that is expanded while it is played: samples is NULL until then
+    uint32_t        method;                    // 0: an ordinary one
+    uint8_t        *packed;                    // as it is in the cartridge
+    size_t          packedsize;
+    v32pack_sound  *reader;                    // NULL if not open (or, with samples, if it is damaged)
+    uint8_t        *have;                      // a byte for every block: it is in samples
+    uint32_t        unused;                    // frames since a channel had it
 } sound_t;
 
 typedef struct
@@ -82,6 +91,80 @@ int  spu_channels_playing (void)
         if (channels[i].state == SPUChannelState_Playing)  n = n + 1;
     }
     return (n);
+}
+
+// what a late sound takes beyond its packed form: given back once no channel has had it for this many frames
+#define  SPU_LATE_KEPT  600
+
+static void  late_close (sound_t *s)
+{
+    v32pack_close (s -> reader);
+    free (s -> have);
+    free (s -> samples);
+    s -> reader   = NULL;
+    s -> have     = NULL;
+    s -> samples  = NULL;
+}
+
+static void  sound_free (sound_t *s)
+{
+    late_close (s);
+    free (s -> packed);
+    s -> packed  = NULL;
+    s -> method  = 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// late_ready(): the samples from FIRST to LAST of a sound of a compressed cartridge are wanted.
+// Those blocks are expanded that are not there yet, usually one or none. What a program hears,
+// and when, does not depend on it. A damaged block is silent
+//
+static void  late_ready (sound_t *s, uint32_t first, uint32_t last)
+{
+    uint32_t  size   = 0;
+    uint32_t  block  = 0;
+
+    if (s -> samples == NULL)
+    {
+        s -> reader   = v32pack_open (s -> method, s -> packed, s -> packedsize, s -> length);
+        s -> samples  = calloc (s -> length, sizeof (uint32_t));
+        s -> have     = (s -> reader == NULL) ? NULL : calloc (s -> length / v32pack_block (s -> reader) + 1, 1);
+        if ((s -> samples == NULL) || (s -> have == NULL))
+        {
+            v32pack_close (s -> reader);
+            s -> reader  = NULL;
+        }
+    }
+    if (s -> reader == NULL)
+    {
+        return;
+    }
+    size  = v32pack_block (s -> reader);
+    for (block = first / size; block <= last / size; block = block + 1)
+    {
+        uint32_t  *to  = s -> samples + block * size;
+        uint32_t   n   = s -> length - block * size;
+        uint32_t   i   = 0;
+
+        if (s -> have[block])
+        {
+            continue;
+        }
+        s -> have[block]  = 1;
+        n  = (n < size) ? n : size;
+        if (!v32pack_read (s -> reader, block, (uint8_t *) to))
+        {
+            memset (to, 0, n * 4);
+            continue;
+        }
+        for (i = 0; i < n; i = i + 1)          // the bytes, as the word they are
+        {
+            const uint8_t *b  = (const uint8_t *) (to + i);
+
+            to[i]  = (uint32_t) b[0] | ((uint32_t) b[1] << 8) | ((uint32_t) b[2] << 16) | ((uint32_t) b[3] << 24);
+        }
+    }
 }
 
 static sound_t *sound_ptr (int32_t id)
@@ -169,11 +252,27 @@ void  spu_sound_load (int32_t id, uint32_t length, uint32_t *samples)
         return;
     }
     s  = sound_ptr (id);
-    free (s -> samples);
+    sound_free (s);
     s -> samples  = samples;
     s -> length   = length;
     sound_defaults (s);
     refresh_sound ();
+}
+
+// one that stays compressed until it is played (load.c); PACKED is copied
+void  spu_sound_late (int32_t id, uint32_t length, uint32_t method, const uint8_t *packed, size_t size)
+{
+    sound_t  *s     = &sounds[id];
+    uint8_t  *copy  = malloc (size);
+
+    if (copy != NULL)
+    {
+        memcpy (copy, packed, size);
+    }
+    spu_sound_load (id, length, NULL);
+    s -> packed      = copy;
+    s -> packedsize  = size;
+    s -> method      = (copy == NULL) ? 0 : method;
 }
 
 void  spu_cart_insert (uint32_t count)
@@ -187,8 +286,7 @@ void  spu_cart_remove (void)
 
     for (i = 0; i < SPU_MAX_SOUNDS; i = i + 1)
     {
-        free (sounds[i].samples);
-        sounds[i].samples  = NULL;
+        sound_free (&sounds[i]);
         sounds[i].length   = 0;
         sound_defaults (&sounds[i]);
     }
@@ -383,18 +481,38 @@ static void  spu_new_frame_impl (void)
     int  n  = 0;
 
     memset (mix, 0, sizeof (mix));
+    for (i = 0; i < (int) loaded_sounds; i = i + 1)
+    {
+        sounds[i].unused  = sounds[i].unused + 1;
+    }
     for (i = 0; i < SPU_CHANNELS; i = i + 1)
     {
         channel_t  *c       = &channels[i];
         sound_t    *s       = NULL;
         float       volume  = 0.0f;
 
+        if (c -> state != SPUChannelState_Stopped)
+        {
+            sound_ptr (c -> sound) -> unused  = 0;
+        }
         if (c -> state != SPUChannelState_Playing)
         {
             continue;
         }
         s       = sound_ptr (c -> sound);
         volume  = SPUP(SPU_GlobalVolume) -> value.f32 * c -> volume;
+        if (s -> method != 0)
+        {
+            double  end   = c -> position + (double) c -> speed * SPU_SAMPLES_PER_FRAME + 1;
+            double  most  = (double) s -> length - 1;
+
+            late_ready (s, (uint32_t) c -> position, (uint32_t) ((end < most) ? end : most));
+            if ((c -> loop) && (s -> loopend > s -> loopstart) && (end > s -> loopend))     // back at the loop's start in this frame
+            {
+                end  = end - c -> position + s -> loopstart;
+                late_ready (s, (uint32_t) s -> loopstart, (uint32_t) ((end < s -> loopend) ? end : s -> loopend));
+            }
+        }
         for (n = 0; n < SPU_SAMPLES_PER_FRAME; n = n + 1)
         {
             double  prev  = c -> position;
@@ -422,6 +540,13 @@ static void  spu_new_frame_impl (void)
                 stop_channel (c);
                 break;
             }
+        }
+    }
+    for (i = 0; i < (int) loaded_sounds; i = i + 1)
+    {
+        if ((sounds[i].method != 0) && (sounds[i].samples != NULL) && (sounds[i].unused > SPU_LATE_KEPT))
+        {
+            late_close (&sounds[i]);
         }
     }
     refresh_channel ();

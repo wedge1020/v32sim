@@ -438,7 +438,7 @@ static out_t  vorbis (const uint8_t *in, uint32_t samples)
 // One line a part, and the parts that are there. FULL: all of it is a ROM as it should be
 static void  parts (const uint8_t *in, size_t size, const char *name, int packed, out_t *o, int say)
 {
-    uint32_t  nt  = get (in + 88), ns  = get (in + 92), sizes[3]  = { 0 }, crc  = v32pack_crc (0, in, 128);
+    uint32_t  nt  = get (in + 88), ns  = get (in + 92), sizes[3]  = { 0 };
     size_t    at  = 128;
     if (nt > 256 || ns > 1024)  fail ("too many textures or sounds", name);
     for (uint32_t i = 0; i < 1 + nt + ns; i++)
@@ -476,7 +476,7 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
                 {
                     out_t     l     = lossy == V32PACK_QOA ? qoa (p, raw / 4) : vorbis (p, raw / 4);
                     uint8_t  *back  = need (raw);
-                    int       good  = l.size && raw <= ((uint64_t) l.size + 8) * 1032 && (lossy == V32PACK_QOA ? v32pack_unqoa : v32pack_unvorbis) (l.data, l.size, back, raw / 4);
+                    int       good  = l.size && raw <= ((uint64_t) l.size + 8) * 1032 && v32pack_sound_all (lossy, l.data, l.size, back, raw / 4);
                     double    db    = good ? closeness (p, back, raw / 4) : 0;
                     if (good && l.size < best.size && (lossy != V32PACK_QOA || db >= least))
                     {
@@ -490,12 +490,9 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
                         if (good && l.size < best.size)  snprintf (note, sizeof note, ", as QOA has only %.0f dB", db);
                         free (l.data);
                     }
-                    p  = method == V32PACK_QOA ? back : p;       // what the checksum is of
-                    if (p != back)  free (back);
+                    free (back);
                 }
                 if (best.size >= raw)  method  = V32PACK_STORED;
-                crc  = v32pack_crc (crc, in + at, header);
-                crc  = method == V32PACK_VORBIS ? v32pack_crc (crc, best.data, best.size) : v32pack_crc (crc, p, raw);
                 size_t   before  = o -> size;
                 uint8_t  two[8];
                 here  = method ? best.size : raw;
@@ -506,7 +503,6 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
                 bytes (o, method ? best.data : p, here);
                 while (o -> size % 4)  byte (o, 0);
                 sizes[kind] += o -> size - before;
-                if (method == V32PACK_QOA)  free ((void *) p);
                 free (best.data);
             }
             at  += header + raw;
@@ -525,7 +521,7 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
         put (h + 112, 128 + sizes[0] + sizes[1]);
         put (h + 116, sizes[2]);
         put (h + 120, V32PACK_MARK);
-        put (h + 124, crc);
+        put (h + 124, v32pack_file_crc (h, o -> size));
     }
 }
 

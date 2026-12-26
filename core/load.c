@@ -286,15 +286,33 @@ uint8_t  load_image (uint32_t  page, const char *name, const uint8_t *data, size
     {
         const char *why       = NULL;
         size_t      whole     = 0;
-        uint8_t    *expanded  = v32pack_expand (data, size, &whole, &why);
         uint8_t     result    = FALSE;
+        uint64_t    total     = 0;
+        static v32pack_late  late[V32PACK_SOUNDS];           // long sounds of a cartridge: the SPU expands them as it plays them
+        uint8_t    *expanded  = v32pack_expand_most (data, size, &whole, &why, (page == V32_PAGE_CART) ? late : NULL);
 
         if (expanded == NULL)
         {
             return (rom_fail (name, (page == V32_PAGE_BIOS) ? "BIOS" : "cartridge", why));
         }
+        for (i = 0; (page == V32_PAGE_CART) && (i < V32PACK_SOUNDS); i = i + 1)
+        {
+            total  = total + late[i].samples;
+        }
+        if (total > 256u * 1024 * 1024)
+        {
+            free (expanded);
+            return (rom_fail (name, "cartridge", "Cartridge sounds contain too many total samples (Vircon SPU only allows up to 256M total samples)"));
+        }
         result  = load_image (page, name, expanded, whole);
         free (expanded);
+        for (i = 0; result && (page == V32_PAGE_CART) && (i < V32PACK_SOUNDS); i = i + 1)
+        {
+            if (late[i].method != V32PACK_STORED)
+            {
+                spu_sound_late ((int32_t) i, late[i].samples, late[i].method, data + late[i].at, late[i].size);
+            }
+        }
         return (result);
     }
     if (rom_check (data, size, name, page, &words, &ntex, &nsnd, &texwords) == FALSE)

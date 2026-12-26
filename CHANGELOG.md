@@ -1,6 +1,7 @@
 # Changelog
 
 ## 20261226-dev
+- **Long sounds of compressed cartridges are expanded as they are played** (`core/spu.c`, `late_ready()`), a block at a time, instead of all when the cartridge goes in: no pause, and far less memory. The sound is the same, sample for sample. The checksum is now of the compressed file (mark `PCK2`); files of the first trial (`PCK1`) still work.
 - **Compressed cartridges and BIOSes (format 1.1), a trial**: `docs/PACKED-ROM.md`. `core/pack.c` expands them when they are put in, for v32sim and everything that uses `core/`; what comes after that is unchanged. A deliberate difference from the console, which refuses them. A file that only claims revision 1 is refused as before.
 - **New: `bin/v32pack`** (`make`): `pack`, `unpack`, `list`. Lossless (deflate, and a small codec for sounds); with `--lossy=qoa` or `--lossy=vorbis[:Q]` long sounds become far smaller. Vorbis needs `ffmpeg` to pack, not to play.
 - New in the tree, public domain and MIT: `core/stb/stb_vorbis.c`, `tools/qoa/qoa.h`. New test: `tests/run_pack_tests.sh`, in `make test`.

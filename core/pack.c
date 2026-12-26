@@ -2,7 +2,8 @@
 //
 // pack.c: compressed cartridges, the reading half (docs/PACKED-ROM.md; tools/v32pack.c writes
 // them). v32pack_expand() gives back the ordinary ROM, and load_image() goes on with that: the
-// machine never knows. Everything a file says is checked before it is believed, as cartridges
+// machine never knows. Long sounds are left for the SPU, which reads them block by block as
+// they are played (v32pack_open() and so on). Everything a file says is checked before it is believed, as cartridges
 // come from anywhere.
 //
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -358,33 +359,28 @@ static int  rice_channel (msb_t *s, int32_t *x, uint32_t  n)
     return (1);
 }
 
-int  v32pack_unrice (const uint8_t *in, size_t  insize, uint8_t *out, uint32_t  samples)
+static int  rice_block (msb_t *s, uint8_t *out, uint32_t  n)
 {
-    msb_t     s   = { in, in + insize, 0, 0, 0 };
     int32_t   a[V32PACK_BLOCK], b[V32PACK_BLOCK];
-    uint32_t  at, i;
+    int       how  = msb_get (s, 2);
+    uint32_t  i;
 
-    for (at = 0; at < samples; at += V32PACK_BLOCK)
+    if (!rice_channel (s, a, n) || !rice_channel (s, b, n))  return (0);
+    for (i = 0; i < n; i++, out += 4)
     {
-        uint32_t  n    = samples - at < V32PACK_BLOCK ? samples - at : V32PACK_BLOCK;
-        int       how  = msb_get (&s, 2);
-        if (!rice_channel (&s, a, n) || !rice_channel (&s, b, n))  return (0);
-        for (i = 0; i < n; i++, out += 4)
+        uint32_t  l  = a[i], r  = b[i];
+        if (how == 1)       r  = l - r;                      // left, left - right
+        else if (how == 2)  { l  = (uint32_t) a[i] + r; r  = a[i]; }            // right, left - right
+        else if (how == 3)                                   // (left + right) / 2, left - right
         {
-            uint32_t  l  = a[i], r  = b[i];
-            if (how == 1)       r  = l - r;                  // left, left - right
-            else if (how == 2)  { l  = (uint32_t) a[i] + r; r  = a[i]; }        // right, left - right
-            else if (how == 3)                               // (left + right) / 2, left - right
-            {
-                l  = (uint32_t) a[i] * 2 + (r & 1);
-                l  = (l + r) >> 1;
-                r  = l - r;
-            }
-            out[0]  = l & 0xFF;  out[1]  = (l >> 8) & 0xFF;
-            out[2]  = r & 0xFF;  out[3]  = (r >> 8) & 0xFF;
+            l  = (uint32_t) a[i] * 2 + (r & 1);
+            l  = (l + r) >> 1;
+            r  = l - r;
         }
+        out[0]  = l & 0xFF;  out[1]  = (l >> 8) & 0xFF;
+        out[2]  = r & 0xFF;  out[3]  = (r >> 8) & 0xFF;
     }
-    return (s.p == s.end && s.over * 8 <= (uint32_t) s.n && s.n - s.over * 8 < 8);
+    return (1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -398,63 +394,149 @@ static uint32_t  big (const uint8_t *p)
     return (((uint32_t) p[0] << 24) | ((uint32_t) p[1] << 16) | ((uint32_t) p[2] << 8) | p[3]);
 }
 
-int  v32pack_unqoa (const uint8_t *in, size_t  insize, uint8_t *out, uint32_t  samples)
+#define  QOA_FRAME  5120                                      // samples; only the last frame has fewer
+#define  QOA_BYTES  (8 + 32 + 16 * 256)
+
+static size_t  qoa_size (uint32_t  samples)                  // of the whole file
+{
+    uint32_t  rest  = samples % QOA_FRAME;
+    return (8 + (size_t) (samples / QOA_FRAME) * QOA_BYTES + (rest ? 8 + 32 + 16 * ((rest + 19) / 20) : 0));
+}
+
+static int  qoa_frame (const uint8_t *in, uint8_t *out, uint32_t  n)
 {
     static const uint16_t  scale[16]  = { 1, 7, 21, 45, 84, 138, 211, 304, 421, 562, 731, 928, 1157, 1419, 1715, 2048 };
     static const uint8_t   quarters[4]  = { 3, 10, 18, 28 };
-    uint32_t  at  = 0;
-    size_t    p   = 8;
-    int32_t   step[16][8];
+    int32_t   step[16][8], past[2][4], weight[2][4];
+    uint32_t  s;
     int       i, k, c;
 
+    if (in[0] != 2 || big (in + 4) >> 16 != n)  return (0);
     for (i = 0; i < 16; i++)
         for (k = 0; k < 8; k++)
         {
             int32_t  v  = (quarters[k / 2] * scale[i] + 2) / 4;
             step[i][k]  = k & 1 ? -v : v;
         }
-    if (insize < 8 || big (in) != 0x716F6166 || big (in + 4) != samples)  return (0);       // "qoaf"
-    while (at < samples)
+    in += 8;
+    for (c = 0; c < 2; c++, in += 16)
+        for (i = 0; i < 4; i++)
+        {
+            past[c][i]    = (int16_t) (in[2 * i] << 8 | in[2 * i + 1]);
+            weight[c][i]  = (int16_t) (in[8 + 2 * i] << 8 | in[9 + 2 * i]);
+        }
+    for (s = 0; s < n; s += 20)
+        for (c = 0; c < 2; c++, in += 8)
+        {
+            uint64_t        bits  = (uint64_t) big (in) << 32 | big (in + 4);
+            const int32_t  *size  = step[bits >> 60];
+            int32_t        *h     = past[c], *w  = weight[c];
+            uint8_t        *to    = out + 4 * (size_t) s + 2 * c;
+            int             last  = n - s < 20 ? n - s : 20;
+
+            for (bits <<= 4, i = 0; i < last; i++, bits <<= 3, to += 4)
+            {
+                int64_t  guess  = (int64_t) h[0] * w[0] + (int64_t) h[1] * w[1] + (int64_t) h[2] * w[2] + (int64_t) h[3] * w[3];
+                int32_t  d      = size[bits >> 61];
+                int32_t  v      = (int32_t) (guess >> 13) + d;
+                v  = v < -32768 ? -32768 : v > 32767 ? 32767 : v;
+                d >>= 4;
+                for (k = 0; k < 4; k++)  w[k] += h[k] < 0 ? -d : d;
+                h[0]  = h[1];  h[1]  = h[2];  h[2]  = h[3];  h[3]  = v;
+                to[0]  = v & 0xFF;
+                to[1]  = (v >> 8) & 0xFF;
+            }
+        }
+    return (1);
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+// a sound block by block. QOA frames stand for themselves and are all of one size; Vorbis can be
+// searched; Rice blocks only follow one another
+//
+struct v32pack_sound
+{
+    uint32_t        method, samples, next;                   // next: the block a Rice sound is at
+    const uint8_t  *in;
+    size_t          size;
+    msb_t           bits;
+    void           *vorbis;
+};
+
+v32pack_sound *v32pack_open (uint32_t  method, const uint8_t *in, size_t  insize, uint32_t  samples)
+{
+    v32pack_sound  *s  = calloc (1, sizeof *s);
+
+    if (!s)  return (NULL);
+    s -> method   = method;
+    s -> samples  = samples;
+    s -> in       = in;
+    s -> size     = insize;
+    s -> bits     = (msb_t) { in, in + insize, 0, 0, 0 };
+    if (method == V32PACK_VORBIS)  s -> vorbis  = v32pack_vorbis_open (in, insize);
+    if (method == V32PACK_RICE || (method == V32PACK_VORBIS && s -> vorbis) ||
+        (method == V32PACK_QOA && insize >= 8 && insize == qoa_size (samples) && big (in) == 0x716F6166 && big (in + 4) == samples))       // "qoaf"
     {
-        uint32_t  n, slices;
-        int32_t   past[2][4], weight[2][4];
-
-        if (insize - p < 8 + 32)  return (0);
-        n       = big (in + p + 4) >> 16;
-        slices  = (n + 19) / 20;
-        if (in[p] != 2 || !n || n > 5120 || n > samples - at || insize - p < 8 + 32 + 16 * (size_t) slices)  return (0);
-        p  += 8;
-        for (c = 0; c < 2; c++, p += 16)
-            for (i = 0; i < 4; i++)
-            {
-                past[c][i]    = (int16_t) (in[p + 2 * i] << 8 | in[p + 2 * i + 1]);
-                weight[c][i]  = (int16_t) (in[p + 8 + 2 * i] << 8 | in[p + 9 + 2 * i]);
-            }
-        for (uint32_t  s = 0; s < n; s += 20)
-            for (c = 0; c < 2; c++, p += 8)
-            {
-                uint64_t        bits  = (uint64_t) big (in + p) << 32 | big (in + p + 4);
-                const int32_t  *size  = step[bits >> 60];
-                int32_t        *h  = past[c], *w  = weight[c];
-                uint8_t        *to    = out + 4 * (size_t) (at + s) + 2 * c;
-                int             last  = n - s < 20 ? n - s : 20;
-
-                for (bits <<= 4, i = 0; i < last; i++, bits <<= 3, to += 4)
-                {
-                    int64_t  guess  = (int64_t) h[0] * w[0] + (int64_t) h[1] * w[1] + (int64_t) h[2] * w[2] + (int64_t) h[3] * w[3];
-                    int32_t  d      = size[bits >> 61];
-                    int32_t  v      = (int32_t) (guess >> 13) + d;
-                    v  = v < -32768 ? -32768 : v > 32767 ? 32767 : v;
-                    d >>= 4;
-                    for (k = 0; k < 4; k++)  w[k] += h[k] < 0 ? -d : d;
-                    h[0]  = h[1];  h[1]  = h[2];  h[2]  = h[3];  h[3]  = v;
-                    to[0]  = v & 0xFF;
-                    to[1]  = (v >> 8) & 0xFF;
-                }
-            }
-        at  += n;
+        return (s);
     }
-    return (p == insize);
+    v32pack_close (s);
+    return (NULL);
+}
+
+uint32_t  v32pack_block (const v32pack_sound *s) { return (s -> method == V32PACK_QOA ? QOA_FRAME : V32PACK_BLOCK); }
+
+int  v32pack_read (v32pack_sound *s, uint32_t  block, uint8_t *out)
+{
+    uint32_t  whole  = v32pack_block (s), n;
+
+    if (block > (s -> samples - 1) / whole || !s -> samples)  return (0);
+    n  = s -> samples - block * whole;
+    n  = n < whole ? n : whole;
+    if (s -> method == V32PACK_QOA)     return (qoa_frame (s -> in + 8 + (size_t) block * QOA_BYTES, out, n));
+    if (s -> method == V32PACK_VORBIS)  return (v32pack_vorbis_read (s -> vorbis, block * whole, out, n));
+    if (block < s -> next)
+    {
+        s -> bits  = (msb_t) { s -> in, s -> in + s -> size, 0, 0, 0 };
+        s -> next  = 0;
+    }
+    for (; s -> next < block; s -> next++)
+    {
+        uint8_t  unused[V32PACK_BLOCK * 4];
+        if (!rice_block (&s -> bits, unused, whole))  return (0);
+    }
+    s -> next++;
+    return (rice_block (&s -> bits, out, n));
+}
+
+void  v32pack_close (v32pack_sound *s)
+{
+    if (!s)  return;
+    v32pack_vorbis_close (s -> vorbis);
+    free (s);
+}
+
+int  v32pack_sound_all (uint32_t  method, const uint8_t *in, size_t  insize, uint8_t *out, uint32_t  samples)
+{
+    v32pack_sound  *s   = v32pack_open (method, in, insize, samples);
+    int             ok  = s != NULL;
+    uint32_t        at, block, whole;
+
+    if (!ok)  return (0);
+    whole  = v32pack_block (s);
+    for (at = block = 0; ok && at < samples; at += whole, block++)  ok  = v32pack_read (s, block, out + (size_t) at * 4);
+    if (ok && method == V32PACK_RICE)                        // used up
+    {
+        const msb_t  *b  = &s -> bits;
+        ok  = b -> p == b -> end && b -> over * 8 <= (uint32_t) b -> n && b -> n - b -> over * 8 < 8;
+    }
+    if (ok && method == V32PACK_VORBIS)
+    {
+        uint8_t  more[4];
+        ok  = !v32pack_vorbis_read (s -> vorbis, samples, more, 1);
+    }
+    v32pack_close (s);
+    return (ok);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -466,17 +548,27 @@ int  v32pack_is (const void *data, size_t  size)
 {
     const uint8_t  *p  = data;
     return (size >= 128 && size % 4 == 0 && (!memcmp (p, "V32-CART", 8) || !memcmp (p, "V32-BIOS", 8)) &&
-            word_at (p + 8) == 1 && word_at (p + 12) == V32PACK_REVISION && word_at (p + 120) == V32PACK_MARK);
+            word_at (p + 8) == 1 && word_at (p + 12) == V32PACK_REVISION && (word_at (p + 120) == V32PACK_MARK || word_at (p + 120) == V32PACK_MARK1));
+}
+
+uint32_t  v32pack_file_crc (const uint8_t *data, size_t  size)
+{
+    static const uint8_t  none[4]  = { 0 };
+    return (v32pack_crc (v32pack_crc (v32pack_crc (0, data, 124), none, 4), data + 128, size - 128));
 }
 
 uint8_t  *v32pack_expand (const void *data, size_t  size, size_t *result, const char **why)
+{
+    return (v32pack_expand_most (data, size, result, why, NULL));
+}
+
+uint8_t  *v32pack_expand_most (const void *data, size_t  size, size_t *result, const char **why, v32pack_late *late)
 {
     const uint8_t  *in     = data;
     uint8_t        *out    = NULL;
     uint32_t        nt, ns, parts, i;
     uint64_t        total  = 128, length[3]  = { 0, 0, 0 };
     size_t          at     = 128;
-    uint32_t        crc    = 0;
     int             pass;
 
     *why  = "not a compressed ROM";
@@ -484,8 +576,11 @@ uint8_t  *v32pack_expand (const void *data, size_t  size, size_t *result, const 
     nt  = word_at (in + 88);
     ns  = word_at (in + 92);
     *why  = "too many textures or sounds";
-    if (nt > 256 || ns > 1024)  return (NULL);
+    if (nt > 256 || ns > V32PACK_SOUNDS)  return (NULL);
     parts  = 1 + nt + ns;
+    *why  = "its checksum is wrong: the file is damaged";
+    if (word_at (in + 120) == V32PACK_MARK && v32pack_file_crc (in, size) != word_at (in + 124))  return (NULL);
+    if (late)  memset (late, 0, V32PACK_SOUNDS * sizeof *late);
 
     // first only look, and add up what it comes to; then do it
     for (pass = 0; pass < 2; pass++)
@@ -519,24 +614,31 @@ uint8_t  *v32pack_expand (const void *data, size_t  size, size_t *result, const 
             // no method may make more than 1032 bytes of one: a small file cannot ask for gigabytes
             *why  = "a size in it cannot be right";
             if (method == V32PACK_STORED ? packed != raw : raw > ((uint64_t) packed + 8) * 1032)  return (free (out), NULL);
-            if (pass)
+            if (late && kind == 2 && method >= V32PACK_RICE && raw / 4 >= V32PACK_LATE)
+            {
+                if (pass)
+                {
+                    v32pack_late  l  = { method, (uint32_t) (raw / 4), at + header + 8, packed };
+                    late[i - 1 - nt]  = l;
+                    memcpy   (out + to, in + at, header);
+                    word_put (out + to + 8, 1);
+                    memset   (out + to + header, 0, 4);
+                }
+                raw  = 4;
+            }
+            else if (pass)
             {
                 int  ok  = 1;
                 memcpy (out + to, in + at, header);
                 in += at + header + 8;
                 if (method == V32PACK_STORED)        memcpy (out + to + header, in, packed);
                 else if (method == V32PACK_DEFLATE)  ok  = v32pack_inflate (in, packed, out + to + header, (size_t) raw);
-                else if (method == V32PACK_RICE)     ok  = v32pack_unrice  (in, packed, out + to + header, (uint32_t) (raw / 4));
-                else if (method == V32PACK_QOA)      ok  = v32pack_unqoa   (in, packed, out + to + header, (uint32_t) (raw / 4));
-                else                                 ok  = v32pack_unvorbis (in, packed, out + to + header, (uint32_t) (raw / 4));
-                // of a Vorbis sound the file's bytes count, as its samples may differ in the last bit from host to host
-                crc  = v32pack_crc (crc, out + to, header);
-                crc  = method == V32PACK_VORBIS ? v32pack_crc (crc, in, packed) : v32pack_crc (crc, out + to + header, (size_t) raw);
+                else                                 ok  = v32pack_sound_all (method, in, packed, out + to + header, (uint32_t) (raw / 4));
                 in   = data;
                 *why  = "its compressed data is damaged";
                 if (!ok)  return (free (out), NULL);
             }
-            else  length[kind]  += header + raw;
+            if (!pass)  length[kind]  += header + raw;
             to    += header + raw;
             at    += header + 8 + ((packed + 3) & ~3u);
         }
@@ -561,12 +663,8 @@ uint8_t  *v32pack_expand (const void *data, size_t  size, size_t *result, const 
         word_put (out + 116, (uint32_t) length[2]);
         word_put (out + 120, 0);
         word_put (out + 124, 0);
-        crc  = v32pack_crc (0, out, 128);
     }
 
-
-    *why  = "its checksum is wrong: the file is damaged";
-    if (crc != word_at (in + 124))  return (free (out), NULL);
     *why     = NULL;
     *result  = (size_t) total;
     return (out);

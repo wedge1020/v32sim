@@ -13,7 +13,7 @@ def tex(w, h): return w, h, struct.pack('<%dI' % (w * h), *[pal[(x // 5 * y // 7
 def wave(n, a): return b''.join(struct.pack('<2h', int(a * math.sin(i / 9) + random.gauss(0, a / 30)), int(a * math.sin(i / 11))) for i in range(n))
 noise = bytes(random.getrandbits(8) for _ in range(4000))
 prog, textures = noise + b'\1\0\0\0' * 3000, [tex(97, 61), tex(1, 1), (3, 2, bytes(24))]
-sounds = [wave(30000, 9000), struct.pack('<2h', -32768, -32768) + struct.pack('<2h', 32767, -32768) * 700, bytes(40000), wave(1, 5), noise]
+sounds = [wave(100000, 9000), struct.pack('<2h', -32768, -32768) + struct.pack('<2h', 32767, -32768) * 700, bytes(40000), wave(1, 5), noise]
 v = b'V32-VBIN' + struct.pack('<I', len(prog) // 4) + prog
 t = b''.join(b'V32-VTEX' + struct.pack('<2I', w, h) + d for w, h, d in textures); s = b''.join(b'V32-VSND' + struct.pack('<I', len(d) // 4) + d for d in sounds)
 open(sys.argv[1], 'wb').write(b'V32-CART' + struct.pack('<2I', 1, 0) + b'parts'.ljust(64, b'\0') + struct.pack('<12I', 1, 0, len(textures), len(sounds), 128, len(v), 128 + len(v), len(t), 128 + len(v) + len(t), len(s), 0, 0) + v + t + s)
@@ -31,6 +31,7 @@ bin/v32sim -r -x -B "$W/bios.v32"     --max-frames=300 --seed=1 --audio="$W/b.wa
 printf '\001' | dd of="$W/flappy.v32" bs=1 seek=3000 conv=notrunc 2>/dev/null
 bin/v32sim -x "$W/flappy.v32" </dev/null >/dev/null 2>"$W/said"; [ $? = 21 ] && grep -q damaged "$W/said"; ok $? "a damaged one is refused, exit status 21"
 if ${CC:-cc} -w -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -funsigned-char -Icore -Itools tests/packfuzz.c core/pack.c core/vorbis.c -o "$W/fuzz" -lm 2>/dev/null; then
+    for k in $kinds; do said=$("$W/fuzz" 0 "$W/$k.v32" 2>&1); ok $? "a long sound in any order, $k: ${said##*/}"; done
     for k in $kinds; do said=$("$W/fuzz" "${ROUNDS:-1500}" "$W/$k.v32" 2>&1); ok $? "damaged files, $k: $(echo "$said" | tail -1)"; done
 else echo "note: no sanitizers with this compiler, damaged files not tried"; fi
 exit $bad
