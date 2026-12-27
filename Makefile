@@ -172,6 +172,11 @@ DBGFLAGS = -DV32_DEBUGLIB -DV32_NO_READLINE -DYY_NO_UNISTD_H -I$(OBJDIR)
 vpath %.c $(SRCDIR) $(OBJDIR)
 $(LIBDIR)/dbg_%.o: %.c $(GENHDR) $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
 	$(CC) $(LIBFLAGS) $(DBGFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
+# the generated sources (lexer.c, parser.c, ...) by their full path: GNU make 3.81, the make of macOS,
+# finds no obj/lexer.c through vpath before it has been made ("No rule to make target .../dbg_lexer.o")
+DBGGEN  = $(patsubst $(OBJDIR)/%.c,$(LIBDIR)/dbg_%.o,$(GENSRC))
+$(DBGGEN): $(LIBDIR)/dbg_%.o: $(OBJDIR)/%.c $(GENHDR) $(wildcard $(COREDIR)/*.h $(INCDIR)/*.h) | $(LIBDIR)
+	$(CC) $(LIBFLAGS) $(DBGFLAGS) -I$(INCDIR) -I$(COREDIR) -c $< -o $@
 $(LIBDIR)/libv32debug.a: $(DBGOBJ)
 	rm -f $@ && $(AR) rcs $@ $(DBGOBJ)
 core: $(LIBDIR)/libv32core.a $(LIBDIR)/libv32devices.a $(LIBDIR)/libv32debug.a
