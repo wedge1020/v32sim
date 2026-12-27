@@ -20,17 +20,20 @@
 //    -f N        frames to run (default 10; 600 with --bios/--cart)       -c N   cycle cap
 //    -g / -s     log GPU commands (with the computed screen rectangle) / SPU port writes
 //    -d a,b / -D dump globals at exit (needs -a prog.asm); -D = all, with RAW/ESTR/CANON lines (v32lua values)
-//    -a FILE     the .asm to read `%define NAME 0xADDR` symbols from
+//    -a FILE     the .asm to read `%define NAME 0xADDR` symbols from; also v32cc's `%define global_NAME N` (N decimal),
+//                which -d finds as global_NAME or NAME (a static: NAME_sN). -d shows the first word only
 //    -p "F:Btn=1;F:Btn=-1,..."   gamepad 0 script (Left Right Up Down Start A B X Y L R, Conn); --keys "10:A 14: 20:^>"
 //    -t A,B      trap at hex addresses: print the trail and the call stack       -B   BP watch (RET with BP != at CALL)
 //    -P FILE [F] per-address cycle profile (tools/v32sim-addrprof.py, v32lua's profile.py)
-//    -m ADDR,N   dump N words of memory at exit      -G   (bare) start as after the BIOS: dirty RAM and registers
+//    -m ADDR,N   dump N words of memory at exit (ADDR in hex: 0 RAM, 0x10000000 BIOS, 0x20000000 cartridge,
+//                0x30000000 memory card; bare mode's BIOS is 16 HLT words)
+//    -G   (bare) start as after the BIOS: dirty RAM and registers
 //    -b          per-frame cycle counts: "FC <frame> <cycles> <overrun 0/1>" (what v32lua's v32bench printed)
 //    -q          no per-frame overrun lines (the HEAP lines stay)  --memc FILE   memory card file (console mode; made if missing)
 //    --date Y,D --time S   set the clock    --cfi=x86|arm --cfi-log --spu-state --no-memcard --fixed-time --trail=N
 //    --audio=FILE  (CONSOLE mode) the console's sound output, raw 16-bit stereo, 735 samples a frame
 //    (--no-memcard matters in BARE mode only, where the stand-in card is otherwise present: the card's memory then faults, as on
-//     the console without one. In CONSOLE mode there is no card unless --memc FILE is given.)
+//     the console without one. In CONSOLE mode there is no card unless --memc FILE is given; with --as-bios there is never one.)
 //                                           (the environment variables V32_CFI, V32_CFI_LOG, V32_SPU_STATE,
 //                                           V32_NO_MEMCARD, V32_FIXED_TIME and V32_TRAIL do the same)
 //    --heap      (needs -a PROG.asm) the heap of a v32lua cart, from the program's `%define`s HEAP_POINTER (RAM word; 0 if
@@ -1345,8 +1348,10 @@ int main(int argc, char** argv)
         } else status = "HALT";
     }
     if (!memdump.empty()) { unsigned a0 = 0, n = 16; sscanf(memdump.c_str(), "%x,%u", &a0, &n);
-        for (unsigned k = 0; k < n; k++) { V32Word v; bool ok = a0 >= 0x20000000 ? cartmem->ReadAddress(a0 - 0x20000000 + k, v) : con.RAM.ReadAddress(a0 + k, v);
-            printf("MEM %08X = %08X %s\n", a0 + k, ok ? v.AsBinary : 0, ok ? fmtword(v).c_str() : "?"); } }
+        for (unsigned k = 0; k < n; k++) {
+            // the top nibble picks the device, as on the memory bus (read directly: a bad address raises no CPU error)
+            unsigned a = a0 + k; V32Word v; bool ok = a < 0x40000000 && con.MemoryBus.Slaves[a >> 28]->ReadAddress(a & 0x0FFFFFFF, v);
+            printf("MEM %08X = %08X %s\n", a, ok ? v.AsBinary : 0, ok ? fmtword(v).c_str() : "?"); } }
     if (profpath) { FILE* pf = v32_fopen_out(profpath, "w"); if (pf) { for (auto& e : prof) fprintf(pf, "%08X %lld\n", e.first, e.second); fclose(pf); } }
     if (!bare && memc && con.HasMemoryCard()) con.SaveMemoryCard();
     printf("STATUS %s frames=%d cycles=%lld ip=%08X overruns=%d gpu_dropped=%d", status.c_str(), g_frame, cyc, (uint32_t) CPU.InstructionPointer.AsInteger, g_overruns, g_gpu_dropped);
@@ -1373,15 +1378,20 @@ int main(int argc, char** argv)
         map<string, uint32_t> sym;
         ifstream f(asmf); string line;
         while (getline(f, line)) {
-            char n[256]; unsigned v;
-            if (sscanf(line.c_str(), "%%define %255s 0x%x", n, &v) == 2) sym[n] = v;
+            char n[256], v[64], *end;
+            if (sscanf(line.c_str(), "%%define %255s %63s", n, v) != 2) continue;
+            bool hex = !strncmp(v, "0x", 2);
+            uint32_t addr = (uint32_t) strtoul(v, &end, hex ? 16 : 10);
+            // decimal only for v32cc's globals (other decimal %defines are constants, not addresses)
+            if (hex ? end > v + 2 : !strncmp(n, "global_", 7) && end > v && !*end) sym[n] = addr;
         }
         vector<string> names;
-        if (dump == "all") { for (auto& s : sym) if (s.second < 0x10000 && s.first.rfind("func_", 0) && s.first.find("BOXED") == string::npos) names.push_back(s.first); }
+        if (dump == "all") { for (auto& s : sym) if ((s.second < 0x10000 || (!s.first.rfind("global_", 0) && s.second < (uint32_t) Constants::RAMSize)) && s.first.rfind("func_", 0) && s.first.find("BOXED") == string::npos) names.push_back(s.first); }
         else { stringstream ss(dump); string n; while (getline(ss, n, ',')) names.push_back(n); }
         for (auto& n : names) {
-            if (!sym.count(n)) { printf("SYM %s ?\n", n.c_str()); continue; }
-            V32Word w; con.RAM.ReadAddress(sym[n], w);
+            string key = sym.count(n) ? n : "global_" + n;
+            if (!sym.count(key)) { printf("SYM %s ?\n", n.c_str()); continue; }
+            V32Word w; con.RAM.ReadAddress(sym[key], w);
             auto rdstr = [&](bool rom, uint32_t addr) { string r; for (int k = 0; k < 4000; k++) { V32Word c;
                     bool ok = rom ? cartmem->ReadAddress(addr + k, c) : con.RAM.ReadAddress(addr + k, c);
                     if (!ok || c.AsInteger == 0) break; r += (char) c.AsInteger; } return r; };
@@ -1425,7 +1435,7 @@ int main(int argc, char** argv)
                 }
                 extra += "\"";
             }
-            printf("SYM %s @%X = %08X  %s%s\n", n.c_str(), sym[n], w.AsBinary, fmtword(w).c_str(), extra.c_str());
+            printf("SYM %s @%X = %08X  %s%s\n", n.c_str(), sym[key], w.AsBinary, fmtword(w).c_str(), extra.c_str());
             if ((w.AsBinary & 0xFFC00000u) == 0xFF800000u) {
                 // table: header [cap, length, array, hash] + contents
                 uint32_t t = w.AsBinary & 0x3FFFFF; V32Word h[4];

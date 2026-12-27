@@ -15,7 +15,7 @@
 #define  V32PACK_MARK       0x324B4350     // header word 30: "PCK2"
 #define  V32PACK_MARK1      0x314B4350     // "PCK1", the first trial of 20261226: only its checksum is another one, which is not looked at
 
-enum { V32PACK_STORED, V32PACK_DEFLATE, V32PACK_RICE, V32PACK_QOA, V32PACK_VORBIS, V32PACK_METHODS };
+enum { V32PACK_STORED, V32PACK_DEFLATE, V32PACK_RICE, V32PACK_QOA, V32PACK_VORBIS, V32PACK_RICE_AT, V32PACK_METHODS };       // RICE_AT: Rice, with a table of where its blocks are
 
 // samples a block of a Rice sound has, and how many of them share a parameter
 #define  V32PACK_BLOCK      4096
@@ -39,8 +39,8 @@ typedef struct
 } v32pack_late;
 uint8_t  *v32pack_expand_most (const void *data, size_t size, size_t *result, const char **why, v32pack_late *late);
 
-// one such sound, a block of v32pack_block() samples at a time, in any order. IN has to stay where it is. Rice: a block further on
-// means expanding those before it. NULL, 0: it is damaged
+// one such sound, a block of v32pack_block() samples at a time, in any order. IN has to stay where it is. Rice without a
+// table: the first time that a block further on is wanted, those before it have to be read. NULL, 0: it is damaged
 typedef struct v32pack_sound  v32pack_sound;
 v32pack_sound  *v32pack_open  (uint32_t method, const uint8_t *in, size_t insize, uint32_t samples);
 uint32_t        v32pack_block (const v32pack_sound *s);

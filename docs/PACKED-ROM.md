@@ -34,7 +34,7 @@ when it is put in, and go on with that. A program cannot find out.
 Program, textures and short sounds are expanded when the cartridge goes in. **Sounds of two seconds (88,200 samples) or more stay compressed**: the SPU expands about a
 tenth of a second at a time, just before it is played, also from the middle of a sound. That costs the host some hundredths of a millisecond a frame, no cycles of the
 console, and a program cannot tell. Ten seconds after a sound was last on a channel its samples are given back, so that V32Racer with Vorbis takes 90 MB of memory
-instead of 528. Only a jump far into a lossless sound takes longer (Rice blocks have to be read from the start).
+instead of 528. A program can go to any place in a sound at once. (In lossless files of 20261226, method 2, the first jump far ahead takes up to a tenth of a second.)
 
 ## The file
 
@@ -57,6 +57,7 @@ samples: so the expanded size is known), and then: method, number of bytes, the 
 | 2 rice | sounds: below |
 | 3 qoa | sounds: a complete QOA file, stereo ([qoaformat.org](https://qoaformat.org)). Integers only: the same samples on every host |
 | 4 vorbis | sounds: a complete Ogg Vorbis file at 44100 Hz with exactly as many samples. Computed with floats: the last bit may differ between hosts, which no program can see |
+| 5 rice, with a table | sounds: a word for each block of 4096 samples, the bit where it begins (counted from the end of the table, so the first is 0); then as method 2. For sounds of 88,200 samples or more; since 20261227 |
 
 An unknown method is refused, and so is a part that would grow to more than 1032 times its size.
 
@@ -74,6 +75,8 @@ After FLAC, but simpler. Bits come from the high end of each byte. For every 409
 A channel: 3 bits, the order N (0 to 4) of the polynomial through the N samples before (fewer at the start of a block) that guesses the next one; then for every 256 samples 5 bits K.
 K = 31: all are as guessed. Otherwise, for each sample, the difference D as the number 2D, or -2D - 1 if it is negative: that number divided by 2^K as so many 0 bits and a 1, then its
 low K bits. K is 20 at most.
+
+A block begins at the bit where the one before it ends. The table of method 5 has to agree with that, or the file is damaged. A sound of more than 512 MB compressed gets no table.
 
 ## In other programs
 

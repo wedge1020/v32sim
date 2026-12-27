@@ -453,16 +453,50 @@ static int  qoa_frame (const uint8_t *in, uint8_t *out, uint32_t  n)
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 // a sound block by block. QOA frames stand for themselves and are all of one size; Vorbis can be
-// searched; Rice blocks only follow one another
+// searched. Rice blocks follow one another, each beginning at the bit where the one before it ends:
+// a table in the file says where, or it is found out while reading
 //
 struct v32pack_sound
 {
-    uint32_t        method, samples, next;                   // next: the block a Rice sound is at
-    const uint8_t  *in;
+    uint32_t        method, samples, known;                  // Rice: of so many blocks AT is known
+    uint64_t       *at;                                      // the bit where each begins
+    const uint8_t  *in;                                      // behind the table
     size_t          size;
     msb_t           bits;
     void           *vorbis;
 };
+
+static uint32_t  rice_blocks (uint32_t  samples) { return (samples / V32PACK_BLOCK + (samples % V32PACK_BLOCK != 0)); }
+
+static int  rice_open (v32pack_sound *s)
+{
+    uint32_t  n  = rice_blocks (s -> samples), i;
+
+    s -> at     = calloc ((size_t) n + 1, sizeof *s -> at);
+    s -> known  = 1;
+    if (!s -> at || s -> method == V32PACK_RICE)  return (s -> at != NULL);
+    if (s -> size / 4 < n)  return (0);
+    for (i = 0; i < n; i++)  s -> at[i]  = word_at (s -> in + 4 * (size_t) i);
+    s -> in    += 4 * (size_t) n;
+    s -> size  -= 4 * (size_t) n;
+    s -> known  = n;
+    return (!n || !s -> at[0]);
+}
+
+static int  rice_read (v32pack_sound *s, uint32_t  block, uint8_t *out, uint32_t  n)
+{
+    uint64_t  from  = s -> at[block], to;
+
+    if (from / 8 > s -> size)  return (0);
+    s -> bits  = (msb_t) { s -> in + from / 8, s -> in + s -> size, 0, 0, 0 };
+    msb_get (&s -> bits, from % 8);
+    if (!rice_block (&s -> bits, out, n))  return (0);
+    if (block + 1 == rice_blocks (s -> samples))  return (1);
+    to  = (uint64_t) (s -> bits.p - s -> in) * 8 + (uint64_t) s -> bits.over * 8 - s -> bits.n;
+    if (block + 1 < s -> known)  return (s -> at[block + 1] == to);          // else the table is wrong, or the block
+    s -> at[s -> known++]  = to;
+    return (1);
+}
 
 v32pack_sound *v32pack_open (uint32_t  method, const uint8_t *in, size_t  insize, uint32_t  samples)
 {
@@ -473,9 +507,8 @@ v32pack_sound *v32pack_open (uint32_t  method, const uint8_t *in, size_t  insize
     s -> samples  = samples;
     s -> in       = in;
     s -> size     = insize;
-    s -> bits     = (msb_t) { in, in + insize, 0, 0, 0 };
     if (method == V32PACK_VORBIS)  s -> vorbis  = v32pack_vorbis_open (in, insize);
-    if (method == V32PACK_RICE || (method == V32PACK_VORBIS && s -> vorbis) ||
+    if (((method == V32PACK_RICE || method == V32PACK_RICE_AT) && rice_open (s)) || (method == V32PACK_VORBIS && s -> vorbis) ||
         (method == V32PACK_QOA && insize >= 8 && insize == qoa_size (samples) && big (in) == 0x716F6166 && big (in + 4) == samples))       // "qoaf"
     {
         return (s);
@@ -495,24 +528,19 @@ int  v32pack_read (v32pack_sound *s, uint32_t  block, uint8_t *out)
     n  = n < whole ? n : whole;
     if (s -> method == V32PACK_QOA)     return (qoa_frame (s -> in + 8 + (size_t) block * QOA_BYTES, out, n));
     if (s -> method == V32PACK_VORBIS)  return (v32pack_vorbis_read (s -> vorbis, block * whole, out, n));
-    if (block < s -> next)
-    {
-        s -> bits  = (msb_t) { s -> in, s -> in + s -> size, 0, 0, 0 };
-        s -> next  = 0;
-    }
-    for (; s -> next < block; s -> next++)
+    while (s -> known <= block)
     {
         uint8_t  unused[V32PACK_BLOCK * 4];
-        if (!rice_block (&s -> bits, unused, whole))  return (0);
+        if (!rice_read (s, s -> known - 1, unused, whole))  return (0);
     }
-    s -> next++;
-    return (rice_block (&s -> bits, out, n));
+    return (rice_read (s, block, out, n));
 }
 
 void  v32pack_close (v32pack_sound *s)
 {
     if (!s)  return;
     v32pack_vorbis_close (s -> vorbis);
+    free (s -> at);
     free (s);
 }
 
@@ -525,7 +553,7 @@ int  v32pack_sound_all (uint32_t  method, const uint8_t *in, size_t  insize, uin
     if (!ok)  return (0);
     whole  = v32pack_block (s);
     for (at = block = 0; ok && at < samples; at += whole, block++)  ok  = v32pack_read (s, block, out + (size_t) at * 4);
-    if (ok && method == V32PACK_RICE)                        // used up
+    if (ok && samples && (method == V32PACK_RICE || method == V32PACK_RICE_AT))                        // used up
     {
         const msb_t  *b  = &s -> bits;
         ok  = b -> p == b -> end && b -> over * 8 <= (uint32_t) b -> n && b -> n - b -> over * 8 < 8;

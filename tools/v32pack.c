@@ -332,14 +332,21 @@ static void  channel (out_t *o, const plan_t *p, uint32_t n)
     }
 }
 
-static out_t  rice (const uint8_t *in, uint32_t samples)
+// With a table of where the blocks begin if it is so long that it stays compressed while it is played: a program can go to any place in it at once
+static out_t  rice (const uint8_t *in, uint32_t samples, int *method)
 {
     static int32_t  x[4][V32PACK_BLOCK];
     static plan_t   p[4];
     static const int  first[4]  = { 0, 0, 1, 3 }, second[4]  = { 1, 2, 2, 2 };
-    out_t  o  = { 0 };
+    out_t  o  = { 0 }, table  = { 0 };
+    *method  = V32PACK_RICE;
     for (uint32_t at = 0; at < samples; at += V32PACK_BLOCK)
     {
+        uint8_t   four[4];
+        uint64_t  bit  = (uint64_t) o.size * 8 + o.n;
+        put (four, (uint32_t) bit);
+        bytes (&table, four, 4);
+        if (samples >= V32PACK_LATE)  *method  = bit > UINT32_MAX ? V32PACK_RICE : V32PACK_RICE_AT;
         uint32_t  n  = samples - at < V32PACK_BLOCK ? samples - at : V32PACK_BLOCK;
         int       how  = 0;
         for (uint32_t i = 0; i < n; i++, in += 4)
@@ -354,7 +361,10 @@ static out_t  rice (const uint8_t *in, uint32_t samples)
         channel (&o, &p[second[how]], n);
     }
     if (o.n)  high (&o, 0, 8 - o.n);
-    return (o);
+    if (*method == V32PACK_RICE)  { free (table.data); return (o); }
+    bytes (&table, o.data, o.size);
+    free (o.data);
+    return (table);
 }
 
 // ---- files ----
@@ -380,7 +390,7 @@ static void  file_out (const char *name, const uint8_t *p, size_t size)
     if (fclose (f) || bad)  { remove (name); fail ("cannot be written", name); }
 }
 
-static const char *const methods[]  = { "stored", "deflate", "rice", "qoa", "vorbis" };
+static const char *const methods[]  = { "stored", "deflate", "rice", "qoa", "vorbis", "rice, with a table" };
 
 // ---- lossy sounds, if asked for ----
 static int     lossy;                                        // 0, V32PACK_QOA or V32PACK_VORBIS
@@ -499,8 +509,9 @@ static void  parts (const uint8_t *in, size_t size, const char *name, int packed
                 method  = V32PACK_DEFLATE;
                 if (kind == 2)
                 {
-                    out_t  r  = rice (p, raw / 4);
-                    if (r.size < best.size)  { free (best.data); best  = r; method  = V32PACK_RICE; }
+                    int    which;
+                    out_t  r  = rice (p, raw / 4, &which);
+                    if (r.size < best.size)  { free (best.data); best  = r; method  = which; }
                     else  free (r.data);
                 }
                 int  tried  = kind == 2 && lossy && raw / 4 >= from * 44100;

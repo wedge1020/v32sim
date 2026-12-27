@@ -1,6 +1,13 @@
 # Changelog
 
 ## 20261227-dev
+- **Compressed cartridges: a table of blocks for long lossless sounds** (method 5, `docs/PACKED-ROM.md`), so that a program can go to any place in them at once. The first jump
+  to the end took 84 ms with V32Racer and 108 ms with ARCAVITA, now less than 0.1 ms. It adds 0.03 to 0.04 % to the file. Files made before still work, and in them a place that was
+  passed once is found at once too. v32sim and v32emu of 20261226 refuse the new files. QOA and Vorbis sounds never needed a table: such files need not be made again.
+- **Fix: `v32orun -d` / `-D` did not find v32cc's globals** (`SYM name ?`): their `%define global_NAME N` has a decimal address,
+  and only `0x` ones were read. `-d` now takes `global_NAME` or `NAME`.
+- **Fix: `v32orun -m` read every address below 0x20000000 from RAM**, so the BIOS (0x10000000) came out as zeros. The address now
+  picks the device, as on the memory bus.
 - Docs: the test counts in the READMEs and `docs/TESTING.md` are the current ones (`run_cli_tests.sh` 215, `run_stubbios_tests.sh`
   27, 28 with `STOCK=`, `run_turbo_tests.sh` 47). No change to the program; `make test` and `make check TC=...` pass, but for
   three v32dev mailbox cases of `run_memcard.sh`, whose oracle needs v32io's DesktopEmulator patch.
