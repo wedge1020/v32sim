@@ -1218,14 +1218,14 @@ indicador interactivo no cambia.
 `tests/src/bench.asm`, ensamblador escrito como lo escribe `v32lua -g`, solo con `v32as`: el
 cartucho lo hace `tests/mkcart.py`, y la BIOS es `tests/gaps/bios.asm`.
 
-`tests/run_stubbios_tests.sh` (`make test`; sin cadena de herramientas; 21 comprobaciones, 22 con `STOCK=StandardBios.v32`, que añade la comparación del estado de la máquina al ceder el control con `tools/v32sim-statediff.py`) comprueba la StubBios incluida: arranque, errores y el registro `V32ERR`.
+`tests/run_stubbios_tests.sh` (`make test`; sin cadena de herramientas; 27 comprobaciones, 28 con `STOCK=StandardBios.v32`, que añade la comparación del estado de la máquina al ceder el control con `tools/v32sim-statediff.py`) comprueba la StubBios incluida: arranque, errores y el registro `V32ERR`.
 
 `tests/run_kbd_sync_tests.sh` (`make test`; 22 comprobaciones, sin cadena de herramientas: entrega de v32kbd con un programa ocupado, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) y `tests/run_cli_tests.sh` (también `make test`; 174 comprobaciones, sin cadena de herramientas: la línea de
+`--halt-status`, `regex:`) y `tests/run_cli_tests.sh` (también `make test`; 215 comprobaciones, sin cadena de herramientas: la línea de
 órdenes, los textos de ayuda y los códigos de salida) y `tests/run_v32dev_server_tests.sh` (también `make test`; 84 comprobaciones, sin cadena de herramientas ni
 v32io: `V32DEV_SERVER`/`V32DEV_CHn`, `serial:tcp`, el análisis de SPEC, los tipos de `dev format`).
 
-`tests/run_turbo_tests.sh TOOLCHAIN` (solo `compile`, `assemble`, `packrom` y `StandardBios.v32` originales; 45 comprobaciones) cubre `--turbo`, `--turbo=report`
+`tests/run_turbo_tests.sh TOOLCHAIN` (solo `compile`, `assemble`, `packrom` y `StandardBios.v32` originales; 47 comprobaciones) cubre `--turbo`, `--turbo=report`
 y `--gpu-eager`: resultados iguales con y sin turbo en un cartucho que sondea, nada omitido cuando el bucle guarda algo, capturas de pantalla
 idénticas en diferido / inmediato / turbo, y el aviso de cola descartada.
 

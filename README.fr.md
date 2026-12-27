@@ -1216,14 +1216,14 @@ invite interactive est inchangée.
 `tests/src/bench.asm`, de l'assembleur écrit comme `v32lua -g` l'écrit, avec `v32as` seulement : la
 cartouche est faite par `tests/mkcart.py`, et le BIOS est `tests/gaps/bios.asm`.
 
-`tests/run_stubbios_tests.sh` (`make test` ; sans chaîne d'outils ; 21 vérifications, 22 avec `STOCK=StandardBios.v32`, qui ajoute la comparaison de l'état de la machine au passage de main avec `tools/v32sim-statediff.py`) vérifie le StubBios fourni : démarrage, erreurs et enregistrement `V32ERR`.
+`tests/run_stubbios_tests.sh` (`make test` ; sans chaîne d'outils ; 27 vérifications, 28 avec `STOCK=StandardBios.v32`, qui ajoute la comparaison de l'état de la machine au passage de main avec `tools/v32sim-statediff.py`) vérifie le StubBios fourni : démarrage, erreurs et enregistrement `V32ERR`.
 
 `tests/run_kbd_sync_tests.sh` (`make test` ; 22 vérifications, sans chaîne d'outils : livraison v32kbd avec un programme occupé, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) et `tests/run_cli_tests.sh` (aussi `make test` ; 174 vérifications, sans chaîne d'outils : la ligne de
+`--halt-status`, `regex:`) et `tests/run_cli_tests.sh` (aussi `make test` ; 215 vérifications, sans chaîne d'outils : la ligne de
 commande, les textes d'aide et les codes de sortie) et `tests/run_v32dev_server_tests.sh` (aussi `make test` ; 84 vérifications, sans chaîne d'outils ni
 v32io : `V32DEV_SERVER`/`V32DEV_CHn`, `serial:tcp`, l'analyse de SPEC, les types de `dev format`).
 
-`tests/run_turbo_tests.sh TOOLCHAIN` (`compile`, `assemble`, `packrom` d'origine et `StandardBios.v32` seulement ; 45 vérifications) couvre `--turbo`, `--turbo=report`
+`tests/run_turbo_tests.sh TOOLCHAIN` (`compile`, `assemble`, `packrom` d'origine et `StandardBios.v32` seulement ; 47 vérifications) couvre `--turbo`, `--turbo=report`
 et `--gpu-eager` : résultats égaux avec et sans turbo sur une cartouche qui interroge, rien de sauté quand la boucle écrit, captures
 d'écran identiques différé / immédiat / turbo, et l'avertissement de file abandonnée.
 

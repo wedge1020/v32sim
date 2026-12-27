@@ -1,5 +1,10 @@
 # Changelog
 
+## 20261227-dev
+- Docs: the test counts in the READMEs and `docs/TESTING.md` are the current ones (`run_cli_tests.sh` 215, `run_stubbios_tests.sh`
+  27, 28 with `STOCK=`, `run_turbo_tests.sh` 47). No change to the program; `make test` and `make check TC=...` pass, but for
+  three v32dev mailbox cases of `run_memcard.sh`, whose oracle needs v32io's DesktopEmulator patch.
+
 ## 20261226-dev
 - Builds without warnings with gcc and clang, 64-bit ARM too. One of them was that `sin`, `cos` and `pow` took another path there than on x86, by mistake (`TOINT_INTRINSICS`); both give the same results (compared for every positive float, and 300 million `pow`), and now it is one path.
 - **Long sounds of compressed cartridges are expanded as they are played** (`core/spu.c`, `late_ready()`), a block at a time, instead of all when the cartridge goes in: no pause, and far less memory. The sound is the same, sample for sample. The checksum is now of the compressed file (mark `PCK2`); files of the first trial (`PCK1`) still work.

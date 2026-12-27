@@ -1195,14 +1195,14 @@ interactive prompt is unchanged.
 `tests/src/bench.asm`, assembly written the way `v32lua -g` writes it, with `v32as` only: the
 cartridge is made by `tests/mkcart.py`, and the BIOS is `tests/gaps/bios.asm`.
 
-`tests/run_stubbios_tests.sh` (`make test`; no toolchain; 21 checks, 22 with `STOCK=StandardBios.v32`, which adds the comparison of the machine state at the hand-over with `tools/v32sim-statediff.py`) checks the bundled StubBios: boot, errors and the `V32ERR` record.
+`tests/run_stubbios_tests.sh` (`make test`; no toolchain; 27 checks, 28 with `STOCK=StandardBios.v32`, which adds the comparison of the machine state at the hand-over with `tools/v32sim-statediff.py`) checks the bundled StubBios: boot, errors and the `V32ERR` record.
 
 `tests/run_kbd_sync_tests.sh` (`make test`; 22 checks, no toolchain: v32kbd delivery with a busy program, `--kbd-sync`, `--warn-halt`,
-`--halt-status`, `regex:`) and `tests/run_cli_tests.sh` (also `make test`; 174 checks, no toolchain: the command line, the help
+`--halt-status`, `regex:`) and `tests/run_cli_tests.sh` (also `make test`; 215 checks, no toolchain: the command line, the help
 texts and the exit statuses) and `tests/run_v32dev_server_tests.sh` (also `make test`; 84 checks, no toolchain, no v32io: `V32DEV_SERVER`/`V32DEV_CHn`,
 `serial:tcp`, SPEC parsing, `dev format` types).
 
-`tests/run_turbo_tests.sh TOOLCHAIN` (stock `compile`, `assemble`, `packrom` and `StandardBios.v32` only; 45 checks) covers `--turbo`, `--turbo=report`
+`tests/run_turbo_tests.sh TOOLCHAIN` (stock `compile`, `assemble`, `packrom` and `StandardBios.v32` only; 47 checks) covers `--turbo`, `--turbo=report`
 and `--gpu-eager`: equal results with and without turbo on a polling cartridge, nothing skipped when the loop stores, identical
 screenshots deferred / eager / turbo, and the dropped-queue warning.
 
