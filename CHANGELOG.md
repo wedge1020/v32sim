@@ -10,7 +10,10 @@
 - Fix (tests): `tests/tty_speed.py` pressed Ctrl-\ 0.15 s after the start, whether v32sim had the terminal by then or not. On a slow system (the
   OpenBSD machine of the release workflow) it had not, and the key ended it. The test waits for the raw terminal now, and a v32sim that ends by
   a signal or an error no longer counts as fast. No change to the program.
+- Fix (tests): `tests/run_pack_tests.sh` failed where a program with AddressSanitizer compiles but does not run (the emulated Raspberry Pi of the release
+  workflow, Haiku). It tries one first, and checks without the sanitizers if need be; before, a compiler without them skipped those checks.
 - Release workflow: the Windows builds install `diffutils` (`cmp`, `diff`), which the tests need.
+- Release workflow: a push that changes the workflow while a release is being built no longer makes its last step fail (403).
 - Release workflow: the Haiku zip is made on R1/beta6. Haiku took the packages of R1/beta5 off its servers, so nothing could be installed there any more.
 
 ## 20261227-dev

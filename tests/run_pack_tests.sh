@@ -30,8 +30,15 @@ bin/v32sim -r -x -B "$W/bios.v32"     --max-frames=300 --seed=1 --audio="$W/b.wa
 [ $a = $b ] && [ -s "$W/a.csv" ] && cmp -s "$W/a.wav" "$W/b.wav" && cmp -s "$W/a.csv" "$W/b.csv"; ok $? "v32sim: the same sound and load with a compressed cartridge and BIOS"
 printf '\001' | dd of="$W/flappy.v32" bs=1 seek=3000 conv=notrunc 2>/dev/null
 bin/v32sim -x "$W/flappy.v32" </dev/null >/dev/null 2>"$W/said"; [ $? = 21 ] && grep -q damaged "$W/said"; ok $? "a damaged one is refused, exit status 21"
-if ${CC:-cc} -w -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -funsigned-char -Icore -Itools tests/packfuzz.c core/pack.c core/vorbis.c -o "$W/fuzz" -lm 2>/dev/null; then
-    for k in $kinds; do said=$("$W/fuzz" 0 "$W/$k.v32" 2>&1); ok $? "a long sound in any order, $k: ${said##*/}"; done
-    for k in $kinds; do said=$("$W/fuzz" "${ROUNDS:-1500}" "$W/$k.v32" 2>&1); ok $? "damaged files, $k: $(echo "$said" | tail -1)"; done
-else echo "note: no sanitizers with this compiler, damaged files not tried"; fi
+# with the sanitizers where such a program runs, which is not everywhere that one compiles (an emulated Raspberry Pi: AddressSanitizer stops before main;
+# Haiku). Elsewhere without them: wrong data and crashes are still found, a read just outside a buffer may not be
+fuzz() { ${CC:-cc} -w -g -O1 "$@" -funsigned-char -Icore -Itools tests/packfuzz.c core/pack.c core/vorbis.c -o "$W/fuzz" -lm 2>/dev/null; }
+S="-fsanitize=address,undefined -fno-sanitize-recover=undefined"
+printf '#include <stdio.h>\n#include <stdlib.h>\nint table[9] = { 1 };\nint main(void) { int *p = malloc(40); p[9] = table[0]; printf("%%d\\n", p[9]); free(p); return 0; }\n' > "$W/probe.c"
+with=
+if ${CC:-cc} -w -g -O1 $S "$W/probe.c" -o "$W/probe" 2>/dev/null && [ "$("$W/probe" 2>/dev/null)" = 1 ] && fuzz $S; then with=" (with sanitizers)"; else echo "note: no sanitizers here, the next checks do without"; fi
+if [ -n "$with" ] || fuzz; then
+    for k in $kinds; do said=$("$W/fuzz" 0 "$W/$k.v32" 2>&1); ok $? "a long sound in any order, $k: ${said##*/}$with"; done
+    for k in $kinds; do said=$("$W/fuzz" "${ROUNDS:-1500}" "$W/$k.v32" 2>&1); ok $? "damaged files, $k: $(echo "$said" | tail -1)$with"; done
+else ok 1 "tests/packfuzz.c does not compile"; fi
 exit $bad
