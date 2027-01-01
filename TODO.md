@@ -1,6 +1,6 @@
 # TODO
 
-Status as of version `20261227-dev`.
+Status as of version `20270101-release`.
 
 ## DONE (removed from this list)
 
