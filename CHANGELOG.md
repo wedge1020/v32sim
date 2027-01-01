@@ -6,6 +6,9 @@
 - `make archive` copies this version's release zips from `build/dist` to `../` before it cleans.
 - Release workflow: the macOS zips are optional. They are made by a job of its own (`make release-build`) that the release does not wait for, and join the
   release when GitHub had a Mac; `with_macos` turns it off. When something else fails, the release is still made, as a draft whose text says what is missing.
+- Fix (tests): `tests/tty_speed.py` pressed Ctrl-\ 0.15 s after the start, whether v32sim had the terminal by then or not. On a slow system (the
+  OpenBSD machine of the release workflow) it had not, and the key ended it. The test waits for the raw terminal now, and a v32sim that ends by
+  a signal or an error no longer counts as fast. No change to the program.
 
 ## 20261227-dev
 - **Compressed cartridges: a table of blocks for long lossless sounds** (method 5, `docs/PACKED-ROM.md`), so that a program can go to any place in them at once. The first jump
