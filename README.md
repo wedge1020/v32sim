@@ -180,6 +180,12 @@ make dist       # v32sim-<version>-<os>-<arch>.zip for <Program Files>/Vircon32/
 make clean      # remove obj/ contents (including generated parser) and bin/v32sim
 ```
 
+**Release zips on your own computer.** `make release-build` makes this system's release zip, tests it and puts it in
+`build/dist/`, as the release workflow does; `make release-upload` adds it to the release on GitHub, with its checksum
+(it asks first, and needs `gh`). This is for when GitHub has no Mac free: the workflow's macOS zips are optional. On a
+Mac, `MAC_ARCH=x86_64` or `arm64` makes the other kind; but Homebrew's libraries are of one kind, so make each zip on
+its kind of Mac. `make archive` copies these zips to `../` too.
+
 Without flex and bison the checked-in `gen/` output is used (as `tools/build-nogen.sh` does).
 Do not add `-ffast-math` or `-march=native`: the GPU and the float instructions must give the same last bit on every host.
 

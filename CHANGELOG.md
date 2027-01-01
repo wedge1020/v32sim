@@ -1,5 +1,12 @@
 # Changelog
 
+## 20270101-release
+- **`make release-build`** makes this system's release zip in `build/dist`, from a copy of the sources, and tries it out; **`make release-upload`** puts it
+  into the release on GitHub with its checksum. Scripts: `scripts/release-build.sh`, `scripts/release-upload.sh`.
+- `make archive` copies this version's release zips from `build/dist` to `../` before it cleans.
+- Release workflow: the macOS zips are optional. They are made by a job of its own (`make release-build`) that the release does not wait for, and join the
+  release when GitHub had a Mac; `with_macos` turns it off. When something else fails, the release is still made, as a draft whose text says what is missing.
+
 ## 20261227-dev
 - **Compressed cartridges: a table of blocks for long lossless sounds** (method 5, `docs/PACKED-ROM.md`), so that a program can go to any place in them at once. The first jump
   to the end took 84 ms with V32Racer and 108 ms with ARCAVITA, now less than 0.1 ms. It adds 0.03 to 0.04 % to the file. Files made before still work, and in them a place that was

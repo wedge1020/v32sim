@@ -7,6 +7,7 @@
 /bin/*
 !/bin/.filler
 /dist/
+/build/
 
 # editor and OS leftovers
 *.swp

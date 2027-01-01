@@ -197,6 +197,13 @@ make dist       # v32sim-<versión>-<so>-<arq>.zip para <Program Files>/Vircon32
 make clean      # elimina el contenido de obj/ (incluido el analizador generado) y bin/v32sim
 ```
 
+**Zips de publicación en tu propio ordenador.** `make release-build` crea el zip de publicación de este sistema, lo
+prueba y lo deja en `build/dist/`, como el flujo de trabajo de publicación; `make release-upload` lo añade a la
+versión publicada en GitHub, con su suma de comprobación (pregunta antes, y necesita `gh`). Sirve para cuando GitHub
+no tiene un Mac libre: los zips de macOS del flujo de trabajo son opcionales. En un Mac, `MAC_ARCH=x86_64` o `arm64`
+crea el del otro tipo; pero las bibliotecas de Homebrew son de un solo tipo, así que cada zip se crea en su tipo de
+Mac. `make archive` también copia estos zips a `../`.
+
 Sin flex ni bison se usa la salida de `gen/` ya incluida en el repositorio
 (como hace `tools/build-nogen.sh`). No añadas `-ffast-math` ni `-march=native`:
 la GPU y las instrucciones de coma flotante deben dar el mismo último bit en

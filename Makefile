@@ -342,9 +342,25 @@ sysuninstall:
 # (src, inc, docs, man, tools, tests, ..., and the dotfiles `*` would skip: .github, .gitignore, .gitattributes)
 ARCHIVE = ../v32sim-project-$(shell echo $(VERSION_STRING) | cut -c1-8).zip
 
-archive: clean
+# make release-build: this system's release zip, as the release workflow makes it, tried out; into build/dist. It builds a copy of the sources, so
+# bin/ stays as it is. make release-upload: into that release on GitHub, with its checksum (needs gh). For when GitHub has no Mac, for example; on a
+# Mac, MAC_ARCH=x86_64 or arm64 is the other kind. See scripts/release-build.sh and scripts/release-upload.sh
+.PHONY: release-build release-upload keep-release
+release-build:
+	@MAKE="$(MAKE)" sh scripts/release-build.sh
+release-upload:
+	@sh scripts/release-upload.sh $(FILES)
+# for make archive: this version's release zips go beside the archive, before `make clean` deletes them
+keep-release: | $(filter release-build,$(MAKECMDGOALS))
+	@for z in build/dist/v32sim-$(VERSION_STRING)-*.zip; do \
+	    [ -f "$$z" ] || continue; n=$${z##*/}; \
+	    cp -p "$$z" "../$$n.part" && mv -f "../$$n.part" "../$$n" || exit 1; echo "copied ../$$n"; \
+	done
+
+archive: keep-release
+	@$(MAKE) --no-print-directory clean
 	@rm -f $(ARCHIVE)
-	@zip -r $(ARCHIVE) * $(wildcard .github .gitignore .gitattributes) -x '*.zip' '*.patch' 'obj/*' 'bin/v32sim' 'bin/v32pack' 'dist/*' 'tools/oracle/bin/*'
+	@zip -r $(ARCHIVE) * $(wildcard .github .gitignore .gitattributes) -x '*.zip' '*.patch' 'obj/*' 'build/*' 'bin/v32sim' 'bin/v32pack' 'dist/*' 'tools/oracle/bin/*'
 
 # make dist [DIST_OS=linux DIST_ARCH=x86_64]: a release zip, v32sim-<version>-<os>-<arch>.zip, laid out for unpacking into
 # <Program Files>/Vircon32/v32tools (or /usr/local/Vircon32/v32tools), like the other v32 tools:
@@ -379,7 +395,7 @@ dist: $(BIN) $(BINDIR)/v32pack
 clean:
 	@rm -vf .*.sw[op] *.save* *~ errors *.patch *.zip ../v32sim-project.zip ../v32sim-project-[0-9]*.zip
 	@rm -vf $(DEPS) $(GENSRC) $(GENHDR) $(BINDIR)/$(TARGET) $(BINDIR)/v32pack
-	@rm -rf $(OBJDIR) dist
+	@rm -rf $(OBJDIR) dist build/release build/dist
 
 .PHONY: all core debug asan gen oracle check test test-harness version dist install uninstall sysinstall sysuninstall clean archive
 
