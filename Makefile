@@ -73,6 +73,10 @@ endif
 # or name the flags yourself (Haiku: READLINE_INC=-I/system/develop/headers/3rdparty): make READLINE_INC=-I... READLINE_LIB=-L...
 INC  += $(READLINE_INC)
 LIBS := $(READLINE_LIB) $(LIBS)
+# Haiku has the sockets (devices/hostio.c: v32dev's server) in a library of their own
+ifeq ($(shell uname -s),Haiku)
+    LIBS += -lnetwork
+endif
 
 ####################################################################################
 #
