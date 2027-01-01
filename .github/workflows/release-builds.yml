@@ -162,7 +162,7 @@ jobs:
             arch: x86_64
             os-runner: ubuntu-latest
             vm-arch: x86-64
-            vm-version: 'r1beta5'
+            vm-version: 'r1beta6'
             optional: true
 
           # Windows (optional, x86_64): built in MSYS2's "MSYS" environment,
@@ -301,7 +301,7 @@ jobs:
       # it (the checkout is synced in, and the zip back out).
       - name: Start Virtual Machine (OpenBSD / Haiku)
         if: matrix.os == 'openbsd' || matrix.os == 'haiku'
-        uses: cross-platform-actions/action@v1.4.0
+        uses: cross-platform-actions/action@v1.9.0
         with:
           operating_system: ${{ matrix.os }}
           architecture: ${{ matrix.vm-arch }}

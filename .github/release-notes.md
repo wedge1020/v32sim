@@ -24,7 +24,7 @@ Pick the zip for your system: `v32sim-@VERSION@-<os>-<arch>.zip`.
 | --- | --- |
 | Linux | x86_64, arm64, armv7 and armv8 (Raspberry Pi) |
 | macOS | x86_64 (Intel), arm64 (Apple silicon), once they are built: GitHub does not always have a Mac free |
-| OpenBSD, Haiku | included when their (optional) builds succeeded |
+| OpenBSD 7.9, Haiku R1/beta6 | included when their (optional) builds succeeded |
 
 Windows (x86_64) is experimental: when its build succeeded, `v32sim-@VERSION@-windows-x86_64.zip` holds `v32sim.exe` built in MSYS2's POSIX environment, with the MSYS runtime DLLs beside it (keep them together). On Windows on ARM it runs under emulation.
 
