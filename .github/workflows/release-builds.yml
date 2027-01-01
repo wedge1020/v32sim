@@ -260,7 +260,7 @@ jobs:
         with:
           msystem: MSYS
           update: true
-          install: gcc make zip unzip python libreadline-devel ncurses-devel
+          install: gcc make zip unzip python libreadline-devel ncurses-devel diffutils
       - name: Build, Test and Package (Windows)
         if: matrix.os == 'windows'
         run: |

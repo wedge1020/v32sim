@@ -10,6 +10,7 @@
 - Fix (tests): `tests/tty_speed.py` pressed Ctrl-\ 0.15 s after the start, whether v32sim had the terminal by then or not. On a slow system (the
   OpenBSD machine of the release workflow) it had not, and the key ended it. The test waits for the raw terminal now, and a v32sim that ends by
   a signal or an error no longer counts as fast. No change to the program.
+- Release workflow: the Windows builds install `diffutils` (`cmp`, `diff`), which the tests need.
 - Release workflow: the Haiku zip is made on R1/beta6. Haiku took the packages of R1/beta5 off its servers, so nothing could be installed there any more.
 
 ## 20261227-dev
